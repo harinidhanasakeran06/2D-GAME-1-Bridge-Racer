@@ -78,7 +78,9 @@ function drawHUD() {
 
     if (typeof ctx === "undefined") return;
 
+    // FIX: Define both canvas width and height
     const width = canvas.width;
+    const height = canvas.height;
 
     const score = player.score || 0;
     const speed = Math.round(player.speed * 10);
@@ -146,6 +148,7 @@ function drawHUD() {
 
     // Progress bar
     ctx.fillStyle = "#293b50";
+
     ctx.fillRect(
         20,
         height - 22,
@@ -417,5 +420,7 @@ function setupUI() {
 
 }
 
-// Start UI
-document.addEventListener("DOMContentLoaded", setupUI);
+// IMPORTANT:
+// setupUI() is called once from initializeGame()
+// in game.js. Do not add another DOMContentLoaded
+// listener here.
