@@ -2,49 +2,2430 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>G0069 - Bridge Racer</title>
-    <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#07111f">
+<title>G0069 - Bridge Racer</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    padding: 15px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: radial-gradient(circle at top, #17345c, #07111f 75%);
+    color: white;
+    font-family: 'Segoe UI', Arial, sans-serif;
+}
+
+.game-container {
+    width: min(1100px, 100%);
+    padding: 15px;
+    border: 1px solid #38bdf8;
+    border-radius: 20px;
+    background: linear-gradient(145deg, #162a45, #0a1426);
+    box-shadow: 0 25px 80px #0009;
+}
+
+.game-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 8px 5px 15px;
+}
+
+.game-heading h1 {
+    margin: 0;
+    color: #7dd3fc;
+    font-size: clamp(19px, 4vw, 29px);
+    letter-spacing: 2px;
+}
+
+.game-heading span {
+    color: #facc15;
+}
+
+.game-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+button, select {
+    border: 0;
+    border-radius: 9px;
+    padding: 11px 15px;
+    color: white;
+    background: #2563eb;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover {
+    filter: brightness(1.2);
+    transform: translateY(-2px);
+}
+
+button:focus-visible, select:focus-visible {
+    outline: 3px solid #facc15;
+    outline-offset: 3px;
+}
+
+#gameCanvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 2px solid #38bdf8;
+    border-radius: 13px;
+    background: #38bdf8;
+}
+
+.game-controls-info {
+    display: flex;
+    justify-content: space-around;
+    flex-wrap: wrap;
+    gap: 9px;
+    padding-top: 14px;
+    color: #cbd5e1;
+    font-size: 12px;
+}
+
+.game-controls-info span {
+    padding: 8px 11px;
+    border-radius: 8px;
+    background: #ffffff12;
+}
+
+#gameOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 900;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 15px;
+    background: #020817eF;
+    backdrop-filter: blur(10px);
+}
+
+.menu-card, .game-panel {
+    width: min(470px, 94vw);
+    padding: 30px 23px;
+    text-align: center;
+    border: 2px solid #38bdf8;
+    border-radius: 22px;
+    background: linear-gradient(145deg, #172f50, #0c1729);
+    box-shadow: 0 20px 70px #0009;
+}
+
+.menu-card h1 {
+    margin: 5px;
+    color: #38bdf8;
+    font-size: clamp(30px, 7vw, 44px);
+}
+
+.menu-card h2 {
+    color: #facc15;
+    font-size: 17px;
+}
+
+.menu-card p, .game-panel p {
+    color: #cbd5e1;
+    line-height: 1.7;
+}
+
+.menu-icon {
+    font-size: 55px;
+}
+
+#levelSelect {
+    width: 100%;
+    margin: 12px 0;
+    background: #1e293b;
+    border: 1px solid #38bdf8;
+}
+
+#startButton {
+    width: 100%;
+    padding: 15px;
+    font-size: 17px;
+    background: linear-gradient(90deg, #0284c7, #2563eb);
+}
+
+.game-panel {
+    display: none;
+    position: fixed;
+    z-index: 1100;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+}
+
+.game-panel h2 {
+    color: #7dd3fc;
+}
+
+.game-panel button {
+    margin: 5px;
+}
+
+#gameResultPanel {
+    z-index: 1200;
+}
+
+@media(max-width: 600px) {
+    body {
+        padding: 5px;
+    }
+
+    .game-container {
+        padding: 7px;
+    }
+
+    .game-heading {
+        justify-content: center;
+    }
+
+    .game-controls-info {
+        font-size: 10px;
+    }
+
+    .game-tools button {
+        padding: 9px;
+        font-size: 11px;
+    }
+}
+</style>
 </head>
+
 <body>
 
-    <main class="game-container">
+<div class="game-container">
 
-        <header class="game-header">
-            <h1>G0069: BRIDGE RACER</h1>
-            <p>Race Beyond Every Gap!</p>
-        </header>
+    <div class="game-heading">
+        <h1>G0069: <span>BRIDGE RACER</span></h1>
 
-        <section class="game-screen">
+        <div class="game-tools">
+            <button id="musicButton">🎵 Music ON</button>
+            <button id="soundButton">🔊 Sound ON</button>
+            <button id="pauseButton">⏸ Pause</button>
+        </div>
+    </div>
 
-            <canvas id="gameCanvas">
-                Your browser does not support HTML5 Canvas.
-            </canvas>
+    <canvas id="gameCanvas" width="960" height="540">
+        Your browser does not support HTML5 Canvas.
+    </canvas>
 
-            <div class="game-overlay" id="gameOverlay">
-                <h2>BRIDGE RACER</h2>
-                <p>Get Ready for the Ultimate Racing Adventure!</p>
+    <div class="game-controls-info">
+        <span>⬆ Accelerate</span>
+        <span>⬇ Brake</span>
+        <span>⬅ Move Up</span>
+        <span>➡ Move Down</span>
+        <span>P / Space = Pause</span>
+        <span>R = Restart</span>
+    </div>
 
-                <label for="levelSelect">Choose Your Level</label>
+</div>
 
-                <select id="levelSelect">
-                    <option value="1">Level 1 - Easy Track</option>
-                    <option value="2">Level 2 - Challenging Track</option>
-                </select>
+<div id="gameOverlay">
+    <div class="menu-card">
 
-                <button id="startButton">START GAME</button>
-            </div>
+        <div class="menu-icon">🏎️</div>
 
-        </section>
+        <h1>BRIDGE RACER</h1>
+        <h2>G0069 - RACING CHALLENGE</h2>
 
-        <footer>
-            <p>G0069 | 2D HTML5 Racing Game</p>
-        </footer>
+        <p>
+            Race across dangerous gaps.
+            Activate temporary bridges.
+            Avoid obstacles and reach the finish line!
+        </p>
 
-    </main>
+        <p>🌉 Activate bridges and earn rewards.</p>
+        <p>⚡ Control speed and avoid obstacles.</p>
+        <p>🏆 Complete both levels to win.</p>
 
-    <script src="game.js"></script>
+        <select id="levelSelect">
+            <option value="1">Level 1 - Beginner Bridge</option>
+            <option value="2" disabled>Level 2 - Locked</option>
+        </select>
+
+        <button id="startButton">▶ START RACING</button>
+
+        <p style="font-size:12px">
+            Use Arrow Keys to Drive
+        </p>
+
+    </div>
+</div>
+
+<div class="game-panel" id="pausePanel">
+    <h2>⏸ GAME PAUSED</h2>
+    <p>Your race is paused.</p>
+    <button id="resumeButton">▶ Resume</button>
+    <button id="pauseRestartButton">↻ Restart</button>
+    <button id="pauseMenuButton">Main Menu</button>
+</div>
+
+<div class="game-panel" id="gameResultPanel">
+    <h2 id="resultHeading"></h2>
+    <p id="resultDetails"></p>
+    <div id="resultActions"></div>
+</div>
+
+<script>
+"use strict";
+
+// ======================================================
+// G0069 BRIDGE RACER - PHASES 1 TO 10
+// Complete HTML5 Canvas Racing Game
+// ======================================================
+
+// DOM ELEMENTS
+
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+const gameOverlay = document.getElementById("gameOverlay");
+const levelSelect = document.getElementById("levelSelect");
+
+const pausePanel = document.getElementById("pausePanel");
+const resultPanel = document.getElementById("gameResultPanel");
+
+const GAME_WIDTH = 960;
+const GAME_HEIGHT = 540;
+
+const ROAD_TOP = 310;
+const ROAD_BOTTOM = 395;
+
+const BRIDGE_REWARD = 100;
+const FINISH_REWARD = 500;
+
+const keys = Object.create(null);
+
+const allowedKeys = [
+    "ArrowUp",
+    "ArrowDown",
+    "ArrowLeft",
+    "ArrowRight"
+];
+
+// GAME STATES
+
+let gameStarted = false;
+let gamePaused = false;
+let gameWon = false;
+let gameOver = false;
+let isFalling = false;
+
+let currentLevel = 1;
+let unlockedLevel = 1;
+
+let score = 0;
+let remainingTime = 120;
+let finishProgress = 0;
+
+let lastFrameTime = 0;
+let animationTime = 0;
+let stageTime = 0;
+
+let fallTime = 0;
+let fallRotation = 0;
+
+let collisionFlash = 0;
+let screenShake = 0;
+
+let gameMessage = "";
+let messageTimer = 0;
+
+let carBounce = 0;
+
+let bridges = [];
+let movingPlatforms = [];
+let particles = [];
+
+// AUDIO
+
+let audioContext = null;
+let masterGain = null;
+let musicGain = null;
+let musicTimer = null;
+
+let soundEnabled = true;
+let musicEnabled = true;
+
+// ======================================================
+// LEVEL DATA
+// ======================================================
+
+const levels = {
+
+    1: {
+        name: "Beginner Bridge",
+        time: 120,
+        bridgeDuration: 10,
+        extensionSpeed: 2.5,
+        maxSpeed: 160,
+
+        roads: [
+            { start: 60, end: 310 },
+            { start: 390, end: 620 },
+            { start: 700, end: 900 }
+        ],
+
+        platforms: []
+    },
+
+    2: {
+        name: "Shifting Challenge",
+        time: 100,
+        bridgeDuration: 8,
+        extensionSpeed: 3,
+        maxSpeed: 190,
+
+        roads: [
+            { start: 60, end: 235 },
+            { start: 330, end: 505 },
+            { start: 600, end: 900 }
+        ],
+
+        platforms: [
+            {
+                x: 165, baseY: 330,
+                width: 38, height: 13,
+                amplitude: 23, frequency: 1.8, phase: 0
+            },
+            {
+                x: 420, baseY: 375,
+                width: 38, height: 13,
+                amplitude: 20, frequency: 2.1, phase: 1.8
+            },
+            {
+                x: 680, baseY: 330,
+                width: 38, height: 13,
+                amplitude: 23, frequency: 1.7, phase: 3.1
+            },
+            {
+                x: 790, baseY: 375,
+                width: 38, height: 13,
+                amplitude: 18, frequency: 2.3, phase: 4.2
+            }
+        ]
+    }
+};
+
+// ======================================================
+// PLAYER
+// ======================================================
+
+const car = {
+    x: 125,
+    y: 352,
+
+    width: 58,
+    height: 32,
+
+    speed: 0,
+    acceleration: 150,
+    braking: 260,
+    friction: 55,
+
+    steeringSpeed: 285,
+    wheelRotation: 0
+};
+
+// ======================================================
+// AUDIO SYSTEM
+// ======================================================
+
+function initializeAudio() {
+
+    if (audioContext) return;
+
+    const AudioClass =
+        window.AudioContext || window.webkitAudioContext;
+
+    if (!AudioClass) return;
+
+    audioContext = new AudioClass();
+
+    masterGain = audioContext.createGain();
+    musicGain = audioContext.createGain();
+
+    masterGain.gain.value = soundEnabled ? 0.3 : 0;
+    musicGain.gain.value = musicEnabled ? 0.035 : 0;
+
+    masterGain.connect(audioContext.destination);
+    musicGain.connect(masterGain);
+}
+
+function playTone(frequency, duration, type = "sine", volume = 0.2) {
+
+    if (!soundEnabled) return;
+
+    initializeAudio();
+
+    if (!audioContext) return;
+
+    if (audioContext.state === "suspended") {
+        audioContext.resume();
+    }
+
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+
+    oscillator.type = type;
+    oscillator.frequency.value = frequency;
+
+    gain.gain.setValueAtTime(
+        volume,
+        audioContext.currentTime
+    );
+
+    gain.gain.exponentialRampToValueAtTime(
+        0.001,
+        audioContext.currentTime + duration
+    );
+
+    oscillator.connect(gain);
+    gain.connect(masterGain);
+
+    oscillator.start();
+    oscillator.stop(audioContext.currentTime + duration);
+}
+
+function playAccelerationSound() {
+    playTone(120, 0.08, "sawtooth", 0.07);
+}
+
+function playBridgeSound() {
+    playTone(440, 0.15);
+    setTimeout(() => playTone(660, 0.2), 100);
+    setTimeout(() => playTone(880, 0.2), 200);
+}
+
+function playCollisionSound() {
+    playTone(100, 0.35, "square", 0.25);
+}
+
+function playVictorySound() {
+    [523, 659, 784, 1046].forEach((frequency, index) => {
+        setTimeout(() => playTone(frequency, 0.4), index * 160);
+    });
+}
+
+function playCrossingSound() {
+    playTone(740, 0.15);
+    setTimeout(() => playTone(990, 0.2), 100);
+}
+
+function startBackgroundMusic() {
+
+    initializeAudio();
+
+    if (!audioContext || musicTimer) return;
+
+    if (audioContext.state === "suspended") {
+        audioContext.resume();
+    }
+
+    const notes = [
+        261.63, 329.63, 392, 329.63,
+        293.66, 349.23, 440, 349.23
+    ];
+
+    let index = 0;
+
+    musicTimer = setInterval(() => {
+
+        if (!musicEnabled || !gameStarted || gamePaused) return;
+
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+
+        oscillator.type = "sine";
+        oscillator.frequency.value = notes[index % notes.length];
+
+        gain.gain.setValueAtTime(
+            0.035,
+            audioContext.currentTime
+        );
+
+        gain.gain.exponentialRampToValueAtTime(
+            0.001,
+            audioContext.currentTime + 0.35
+        );
+
+        oscillator.connect(gain);
+        gain.connect(musicGain);
+
+        oscillator.start();
+        oscillator.stop(audioContext.currentTime + 0.35);
+
+        index++;
+
+    }, 450);
+}
+
+function toggleMusic() {
+
+    musicEnabled = !musicEnabled;
+
+    initializeAudio();
+
+    if (musicGain) {
+        musicGain.gain.value = musicEnabled ? 0.035 : 0;
+    }
+
+    document.getElementById("musicButton").textContent =
+        musicEnabled ? "🎵 Music ON" : "🔇 Music OFF";
+}
+
+function toggleSound() {
+
+    soundEnabled = !soundEnabled;
+
+    initializeAudio();
+
+    if (masterGain) {
+        masterGain.gain.value = soundEnabled ? 0.3 : 0;
+    }
+
+    document.getElementById("soundButton").textContent =
+        soundEnabled ? "🔊 Sound ON" : "🔇 Sound OFF";
+}
+
+// ======================================================
+// GAME MESSAGES
+// ======================================================
+
+function showGameMessage(message, duration = 1.5) {
+
+    gameMessage = message;
+    messageTimer = duration;
+}
+
+// ======================================================
+// RESET SYSTEM
+// ======================================================
+
+function resetPlayer() {
+
+    car.x = 125;
+    car.y = 352;
+    car.speed = 0;
+    car.wheelRotation = 0;
+
+    isFalling = false;
+    fallTime = 0;
+    fallRotation = 0;
+
+    carBounce = 0;
+    collisionFlash = 0;
+    screenShake = 0;
+
+    finishProgress = 0;
+
+    gameMessage = "";
+    messageTimer = 0;
+
+    particles = [];
+
+    allowedKeys.forEach(key => keys[key] = false);
+}
+
+function resetGameStats() {
+
+    score = 0;
+
+    remainingTime = levels[currentLevel].time;
+
+    gameWon = false;
+    gameOver = false;
+    gamePaused = false;
+
+    finishProgress = 0;
+    stageTime = 0;
+
+    lastFrameTime = 0;
+}
+
+// ======================================================
+// BRIDGE INITIALIZATION
+// ======================================================
+
+function initializeBridges() {
+
+    bridges = [];
+
+    const roads = levels[currentLevel].roads;
+
+    for (let i = 0; i < roads.length - 1; i++) {
+
+        bridges.push({
+
+            start: roads[i].end,
+            end: roads[i + 1].start,
+
+            active: false,
+            progress: 0,
+
+            timer: 0,
+            crossed: false,
+            rewarded: false,
+
+            glow: 0
+        });
+    }
+}
+
+function initializeMovingPlatforms() {
+
+    movingPlatforms = levels[currentLevel].platforms.map(platform => ({
+        ...platform,
+        y: platform.baseY
+    }));
+}
+
+// ======================================================
+// LEVEL SELECTION
+// ======================================================
+
+function updateLevelSelect() {
+
+    const option = Array.from(levelSelect.options)
+        .find(item => item.value === "2");
+
+    if (!option) return;
+
+    option.disabled = unlockedLevel < 2;
+
+    option.textContent = unlockedLevel < 2
+        ? "Level 2 - Locked"
+        : "Level 2 - Shifting Challenge";
+
+    if (Number(levelSelect.value) > unlockedLevel) {
+        levelSelect.value = "1";
+    }
+}
+
+// ======================================================
+// START AND RESTART
+// ======================================================
+
+function beginLevel(levelNumber) {
+
+    if (!levels[levelNumber]) return;
+
+    if (levelNumber > unlockedLevel) {
+
+        showGameMessage("Complete Level 1 first!", 2);
+        return;
+    }
+
+    initializeAudio();
+
+    if (audioContext && audioContext.state === "suspended") {
+        audioContext.resume();
+    }
+
+    currentLevel = levelNumber;
+
+    levelSelect.value = String(currentLevel);
+
+    resetPlayer();
+    resetGameStats();
+
+    initializeBridges();
+    initializeMovingPlatforms();
+
+    gameStarted = true;
+
+    hideResultPanel();
+
+    pausePanel.style.display = "none";
+    gameOverlay.style.display = "none";
+
+    updateLevelSelect();
+
+    startBackgroundMusic();
+
+    drawFrame();
+}
+
+function startGame() {
+
+    beginLevel(Number(levelSelect.value));
+}
+
+function selectLevel() {
+
+    const selected = Number(levelSelect.value);
+
+    if (selected <= unlockedLevel) {
+        beginLevel(selected);
+    }
+}
+
+function returnToMenu() {
+
+    gameStarted = false;
+    gamePaused = false;
+    gameWon = false;
+    gameOver = false;
+
+    resetPlayer();
+
+    hideResultPanel();
+
+    pausePanel.style.display = "none";
+    gameOverlay.style.display = "flex";
+
+    updateLevelSelect();
+
+    drawFrame();
+}
+
+// ======================================================
+// PAUSE SYSTEM
+// ======================================================
+
+function pauseGame() {
+
+    if (!gameStarted || gameOver || gameWon || isFalling) return;
+
+    gamePaused = true;
+
+    pausePanel.style.display = "block";
+
+    document.getElementById("pauseButton").textContent =
+        "▶ Resume";
+}
+
+function resumeGame() {
+
+    gamePaused = false;
+
+    pausePanel.style.display = "none";
+
+    lastFrameTime = 0;
+
+    document.getElementById("pauseButton").textContent =
+        "⏸ Pause";
+}
+
+function togglePause() {
+
+    if (gamePaused) {
+        resumeGame();
+    } else {
+        pauseGame();
+    }
+}
+
+// ======================================================
+// COLLISION DETECTION
+// ======================================================
+
+function getCarRectangle() {
+
+    return {
+        left: car.x - car.width / 2,
+        right: car.x + car.width / 2,
+        top: car.y - car.height / 2,
+        bottom: car.y + car.height / 2
+    };
+}
+
+function checkRectangleCollision(a, b) {
+
+    return (
+        a.left < b.right &&
+        a.right > b.left &&
+        a.top < b.bottom &&
+        a.bottom > b.top
+    );
+}
+
+function getCurrentRoad() {
+
+    return levels[currentLevel].roads.find(road =>
+
+        car.x >= road.start - car.width / 2 &&
+        car.x <= road.end + car.width / 2
+    );
+}
+
+function getBridgeUnderCar() {
+
+    return bridges.find(bridge =>
+
+        car.x + car.width / 2 > bridge.start &&
+        car.x - car.width / 2 < bridge.end
+    );
+}
+
+function isCarSupported() {
+
+    if (getCurrentRoad()) return true;
+
+    const bridge = getBridgeUnderCar();
+
+    if (!bridge) return false;
+
+    const extendedEnd =
+        bridge.start +
+        (bridge.end - bridge.start) * bridge.progress;
+
+    return (
+        bridge.active &&
+        bridge.progress >= 1 &&
+        car.x + car.width / 2 <= extendedEnd + 4
+    );
+}
+
+// ======================================================
+// PARTICLE SYSTEM
+// ======================================================
+
+function createParticles(x, y, color, count = 18) {
+
+    for (let i = 0; i < count; i++) {
+
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 40 + Math.random() * 130;
+
+        const life = 0.5 + Math.random() * 0.7;
+
+        particles.push({
+
+            x,
+            y,
+
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+
+            life,
+            maxLife: life,
+
+            size: 2 + Math.random() * 5,
+            color
+        });
+    }
+}
+
+function updateParticles(dt) {
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+
+        const p = particles[i];
+
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+
+        p.vy += 35 * dt;
+
+        p.life -= dt;
+
+        if (p.life <= 0) {
+            particles.splice(i, 1);
+        }
+    }
+}
+
+function drawParticles() {
+
+    particles.forEach(p => {
+
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+
+        ctx.fillStyle = p.color;
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+    });
+
+    ctx.globalAlpha = 1;
+}
+
+// ======================================================
+// TEMPORARY BRIDGE MECHANIC
+// ======================================================
+
+function updateBridges(dt) {
+
+    if (gameOver || gameWon || isFalling) return;
+
+    bridges.forEach(bridge => {
+
+        const triggerX = bridge.start - 55;
+
+        // AUTOMATIC BRIDGE ACTIVATION
+
+        if (
+            !bridge.crossed &&
+            !bridge.active &&
+            car.x >= triggerX &&
+            car.x < bridge.end
+        ) {
+
+            bridge.active = true;
+            bridge.progress = 0;
+
+            bridge.timer = 0;
+            bridge.glow = 1;
+
+            showGameMessage("🌉 BRIDGE ACTIVATED!", 1.5);
+
+            playBridgeSound();
+
+            createParticles(
+                bridge.start,
+                ROAD_TOP + 45,
+                "#facc15",
+                25
+            );
+        }
+
+        // BRIDGE EXTENSION
+
+        if (bridge.active) {
+
+            bridge.progress = Math.min(
+                1,
+                bridge.progress +
+                levels[currentLevel].extensionSpeed * dt
+            );
+
+            bridge.glow = Math.max(0, bridge.glow - dt);
+
+            // Start countdown only after full deployment.
+
+            if (bridge.progress >= 1) {
+
+                bridge.timer += dt;
+
+                if (
+                    bridge.timer >= levels[currentLevel].bridgeDuration &&
+                    car.x + car.width / 2 < bridge.end
+                ) {
+
+                    bridge.active = false;
+                    bridge.progress = 0;
+                    bridge.timer = 0;
+
+                    showGameMessage("BRIDGE EXPIRED!", 1.5);
+                }
+            }
+        }
+
+        // SUCCESSFUL CROSSING
+
+        if (
+            bridge.active &&
+            !bridge.crossed &&
+            bridge.progress >= 1 &&
+            car.x - car.width / 2 > bridge.end
+        ) {
+
+            bridge.crossed = true;
+            bridge.active = false;
+
+            if (!bridge.rewarded) {
+
+                score += BRIDGE_REWARD;
+                bridge.rewarded = true;
+            }
+
+            createParticles(
+                bridge.end,
+                ROAD_TOP + 40,
+                "#4ade80",
+                35
+            );
+
+            playCrossingSound();
+
+            showGameMessage("🌟 BRIDGE CROSSED! +100", 2);
+        }
+    });
+}
+
+// ======================================================
+// FALLING SYSTEM
+// ======================================================
+
+function startFalling() {
+
+    if (isFalling || gameOver || gameWon) return;
+
+    isFalling = true;
+
+    fallTime = 0;
+    fallRotation = 0;
+
+    car.speed = Math.max(car.speed, 70);
+
+    playCollisionSound();
+
+    screenShake = 12;
+
+    createParticles(car.x, car.y, "#ef4444", 25);
+
+    showGameMessage("YOU MISSED THE BRIDGE!", 2);
+}
+
+function updateFalling(dt) {
+
+    if (!isFalling) return;
+
+    fallTime += dt;
+
+    car.y += 220 * dt;
+    fallRotation += 3.5 * dt;
+
+    car.speed = Math.max(0, car.speed - 100 * dt);
+
+    if (fallTime >= 1.2) {
+
+        isFalling = false;
+
+        finishGame(false);
+    }
+}
+
+// ======================================================
+// ROAD COLLISION
+// ======================================================
+
+function checkBoundaryCollision() {
+
+    if (
+        car.y - car.height / 2 < ROAD_TOP ||
+        car.y + car.height / 2 > ROAD_BOTTOM
+    ) {
+
+        collisionFlash = 0.2;
+
+        car.y = Math.max(
+            ROAD_TOP + car.height / 2,
+            Math.min(
+                ROAD_BOTTOM - car.height / 2,
+                car.y
+            )
+        );
+    }
+}
+
+// ======================================================
+// MOVING PLATFORM COLLISION
+// ======================================================
+
+function checkPlatformCollision(dt) {
+
+    if (currentLevel !== 2) return;
+
+    const carRect = getCarRectangle();
+
+    movingPlatforms.forEach(platform => {
+
+        const platformRect = {
+
+            left: platform.x - platform.width / 2,
+            right: platform.x + platform.width / 2,
+
+            top: platform.y - platform.height / 2,
+            bottom: platform.y + platform.height / 2
+        };
+
+        if (checkRectangleCollision(carRect, platformRect)) {
+
+            if (collisionFlash <= 0) {
+                playCollisionSound();
+            }
+
+            car.speed = Math.max(0, car.speed - 100 * dt);
+
+            collisionFlash = 0.25;
+            screenShake = 4;
+        }
+    });
+}
+
+// ======================================================
+// PLAYER CONTROLS
+// ======================================================
+
+function updatePlayer(dt) {
+
+    if (isFalling || gameOver || gameWon) return;
+
+    const settings = levels[currentLevel];
+
+    const previousSpeed = car.speed;
+
+    if (keys.ArrowUp) {
+
+        car.speed += car.acceleration * dt;
+
+    } else if (keys.ArrowDown) {
+
+        car.speed -= car.braking * dt;
+
+    } else {
+
+        car.speed -= car.friction * dt;
+    }
+
+    car.speed = Math.max(
+        0,
+        Math.min(settings.maxSpeed, car.speed)
+    );
+
+    if (keys.ArrowLeft) {
+        car.y -= car.steeringSpeed * dt;
+    }
+
+    if (keys.ArrowRight) {
+        car.y += car.steeringSpeed * dt;
+    }
+
+    checkBoundaryCollision();
+
+    car.wheelRotation += car.speed * dt * 0.03;
+
+    carBounce =
+        Math.sin(animationTime * 15) *
+        Math.min(1, car.speed / 100) * 1.5;
+
+    // Acceleration sound at controlled intervals.
+
+    if (
+        keys.ArrowUp &&
+        car.speed > 10 &&
+        Math.floor(animationTime * 3) !==
+        Math.floor((animationTime - dt) * 3)
+    ) {
+        playAccelerationSound();
+    }
+
+    // Bridge activation and extension are updated before movement.
+
+    // Do not allow the car to enter an unready bridge.
+
+    let movement = car.speed * dt;
+
+    const nextX = car.x + movement;
+
+    const approachingBridge = bridges.find(bridge =>
+
+        !bridge.crossed &&
+        car.x < bridge.end &&
+        nextX + car.width / 2 > bridge.start
+    );
+
+    if (approachingBridge) {
+
+        const bridgeReady =
+            approachingBridge.active &&
+            approachingBridge.progress >= 1;
+
+        if (!bridgeReady) {
+
+            const stopX =
+                approachingBridge.start - car.width / 2 - 1;
+
+            if (nextX > stopX) {
+
+                movement = Math.max(0, stopX - car.x);
+
+                car.speed = 0;
+            }
+        }
+    }
+
+    car.x += movement;
+
+    finishProgress = Math.max(
+        0,
+        Math.min(
+            100,
+            ((car.x - 125) / (900 - 125)) * 100
+        )
+    );
+
+    checkPlatformCollision(dt);
+
+    if (!isCarSupported()) {
+        startFalling();
+    }
+}
+
+// ======================================================
+// MOVING PLATFORMS
+// ======================================================
+
+function updateMovingPlatforms(dt) {
+
+    if (
+        currentLevel !== 2 ||
+        gameOver ||
+        gameWon ||
+        isFalling
+    ) {
+        return;
+    }
+
+    stageTime += dt;
+
+    movingPlatforms.forEach(platform => {
+
+        platform.y =
+            platform.baseY +
+            Math.sin(
+                stageTime * platform.frequency +
+                platform.phase
+            ) * platform.amplitude;
+    });
+}
+
+// ======================================================
+// WIN AND LOSE STATES
+// ======================================================
+
+function finishGame(won) {
+
+    if (gameWon || gameOver) return;
+
+    if (won) {
+
+        const allBridgesCrossed = bridges.every(
+            bridge => bridge.crossed
+        );
+
+        if (!allBridgesCrossed) {
+            finishGame(false);
+            return;
+        }
+
+        gameWon = true;
+
+        score += FINISH_REWARD;
+
+        if (currentLevel === 1) {
+            unlockedLevel = 2;
+        }
+
+        updateLevelSelect();
+
+        playVictorySound();
+
+        createParticles(480, 200, "#facc15", 70);
+
+    } else {
+
+        gameOver = true;
+
+        playCollisionSound();
+    }
+
+    gameStarted = false;
+    gamePaused = false;
+
+    pausePanel.style.display = "none";
+
+    showResultPanel(won);
+}
+
+function checkWinCondition() {
+
+    if (gameOver || gameWon || isFalling) return;
+
+    const allBridgesCrossed = bridges.every(
+        bridge => bridge.crossed
+    );
+
+    if (car.x >= 880 && allBridgesCrossed) {
+        finishGame(true);
+    }
+}
+
+function checkLoseCondition() {
+
+    if (gameOver || gameWon || isFalling) return;
+
+    if (remainingTime <= 0) {
+
+        remainingTime = 0;
+
+        finishGame(false);
+    }
+}
+
+// ======================================================
+// RESULT PANEL
+// ======================================================
+
+function createResultButton(label, color, callback) {
+
+    const button = document.createElement("button");
+
+    button.textContent = label;
+
+    button.style.background = color;
+
+    button.addEventListener("click", callback);
+
+    document.getElementById("resultActions").appendChild(button);
+}
+
+function showResultPanel(won) {
+
+    const heading = document.getElementById("resultHeading");
+    const details = document.getElementById("resultDetails");
+    const actions = document.getElementById("resultActions");
+
+    actions.replaceChildren();
+
+    if (won && currentLevel === 1) {
+
+        heading.textContent = "🏆 LEVEL 1 COMPLETED!";
+        heading.style.color = "#4ade80";
+
+        details.innerHTML = `
+            Excellent driving!<br>
+            Final Score: <b>${score}</b><br>
+            Status: Level 1 Completed<br>
+            Level 2 is now unlocked!
+        `;
+
+        createResultButton(
+            "Next Level",
+            "#16a34a",
+            () => beginLevel(2)
+        );
+
+        createResultButton(
+            "Replay Level 1",
+            "#2563eb",
+            () => beginLevel(1)
+        );
+
+    } else if (won && currentLevel === 2) {
+
+        heading.textContent = "🏆 GAME COMPLETED!";
+        heading.style.color = "#4ade80";
+
+        details.innerHTML = `
+            Congratulations!<br>
+            You completed both levels!<br>
+            Final Score: <b>${score}</b><br>
+            Status: All Levels Completed
+        `;
+
+        createResultButton(
+            "Play Again",
+            "#16a34a",
+            () => beginLevel(1)
+        );
+
+        createResultButton(
+            "Replay Level 2",
+            "#2563eb",
+            () => beginLevel(2)
+        );
+
+    } else {
+
+        heading.textContent = "💥 GAME OVER";
+        heading.style.color = "#f87171";
+
+        details.innerHTML = `
+            You failed the level.<br>
+            Final Score: <b>${score}</b><br>
+            Status: Level Not Completed<br>
+            Try again!
+        `;
+
+        createResultButton(
+            "Restart",
+            "#16a34a",
+            () => beginLevel(currentLevel)
+        );
+
+        createResultButton(
+            "Replay Level",
+            "#2563eb",
+            () => beginLevel(currentLevel)
+        );
+    }
+
+    createResultButton(
+        "Main Menu",
+        "#475569",
+        returnToMenu
+    );
+
+    resultPanel.style.display = "block";
+}
+
+function hideResultPanel() {
+    resultPanel.style.display = "none";
+}
+
+// ======================================================
+// BACKGROUND GRAPHICS
+// ======================================================
+
+function drawSky() {
+
+    const sky = ctx.createLinearGradient(0, 0, 0, GAME_HEIGHT);
+
+    sky.addColorStop(0, "#0284c7");
+    sky.addColorStop(0.6, "#7dd3fc");
+    sky.addColorStop(1, "#dbeafe");
+
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+
+    const sunGlow = ctx.createRadialGradient(
+        820, 85, 5, 820, 85, 70
+    );
+
+    sunGlow.addColorStop(0, "#fff7ad");
+    sunGlow.addColorStop(1, "rgba(250,204,21,0)");
+
+    ctx.fillStyle = sunGlow;
+    ctx.fillRect(740, 5, 160, 160);
+
+    ctx.fillStyle = "#fef08a";
+
+    ctx.beginPath();
+    ctx.arc(820, 85, 35, 0, Math.PI * 2);
+    ctx.fill();
+
+    drawCloud(140, 90);
+    drawCloud(430, 75);
+    drawCloud(650, 150);
+}
+
+function drawCloud(x, y) {
+
+    ctx.fillStyle = "rgba(255,255,255,.9)";
+
+    ctx.beginPath();
+
+    ctx.arc(x, y, 22, 0, Math.PI * 2);
+    ctx.arc(x + 25, y - 12, 28, 0, Math.PI * 2);
+    ctx.arc(x + 52, y, 22, 0, Math.PI * 2);
+
+    ctx.fill();
+}
+
+function drawWater() {
+
+    const water = ctx.createLinearGradient(0, 300, 0, 540);
+
+    water.addColorStop(0, "#0284c7");
+    water.addColorStop(1, "#082f49");
+
+    ctx.fillStyle = water;
+    ctx.fillRect(0, 300, GAME_WIDTH, 240);
+
+    ctx.strokeStyle = "rgba(125,211,252,.6)";
+    ctx.lineWidth = 2;
+
+    for (let i = 0; i < 18; i++) {
+
+        const x = (i * 65 + animationTime * 25) % GAME_WIDTH;
+        const y = 425 + (i % 4) * 22;
+
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+
+        ctx.quadraticCurveTo(x + 20, y - 8, x + 45, y);
+
+        ctx.stroke();
+    }
+
+    ctx.fillStyle = "rgba(255,255,255,.8)";
+    ctx.font = "bold 17px Arial";
+    ctx.textAlign = "center";
+
+    ctx.fillText("⚠ DANGER ZONE - WATER ⚠", 480, 510);
+}
+
+function drawTree(x, y) {
+
+    ctx.fillStyle = "#78350f";
+    ctx.fillRect(x - 6, y, 12, 38);
+
+    ctx.fillStyle = "#166534";
+
+    ctx.beginPath();
+    ctx.arc(x, y - 12, 27, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#22c55e";
+
+    ctx.beginPath();
+    ctx.arc(x - 10, y - 22, 13, 0, Math.PI * 2);
+    ctx.fill();
+}
+
+function drawLandscape() {
+
+    ctx.fillStyle = "#27823b";
+    ctx.fillRect(0, 270, GAME_WIDTH, 40);
+
+    for (let i = 0; i < 45; i++) {
+
+        ctx.fillStyle = i % 2 === 0
+            ? "#4ade80"
+            : "#166534";
+
+        ctx.fillRect(i * 23 + 5, 290 + (i % 3) * 8, 5, 12);
+    }
+
+    drawTree(35, 275);
+    drawTree(930, 275);
+}
+
+// ======================================================
+// ROAD GRAPHICS
+// ======================================================
+
+function drawRoad(road) {
+
+    const width = road.end - road.start;
+    const roadHeight = ROAD_BOTTOM - ROAD_TOP;
+
+    ctx.fillStyle = "rgba(0,0,0,.25)";
+
+    ctx.fillRect(
+        road.start + 5,
+        ROAD_TOP + 10,
+        width,
+        roadHeight
+    );
+
+    const gradient = ctx.createLinearGradient(
+        0, ROAD_TOP, 0, ROAD_BOTTOM
+    );
+
+    gradient.addColorStop(0, "#475569");
+    gradient.addColorStop(0.5, "#334155");
+    gradient.addColorStop(1, "#1e293b");
+
+    ctx.fillStyle = gradient;
+
+    ctx.fillRect(
+        road.start,
+        ROAD_TOP,
+        width,
+        roadHeight
+    );
+
+    ctx.fillStyle = "#f8fafc";
+
+    ctx.fillRect(road.start, ROAD_TOP, width, 6);
+    ctx.fillRect(road.start, ROAD_BOTTOM - 6, width, 6);
+
+    ctx.strokeStyle = "#facc15";
+    ctx.lineWidth = 4;
+
+    ctx.setLineDash([25, 18]);
+
+    ctx.beginPath();
+
+    ctx.moveTo(road.start + 10, ROAD_TOP + 42);
+    ctx.lineTo(road.end - 10, ROAD_TOP + 42);
+
+    ctx.stroke();
+
+    ctx.setLineDash([]);
+
+    for (let x = road.start + 10; x < road.end; x += 45) {
+
+        ctx.fillStyle = "#fef08a";
+
+        ctx.fillRect(x, ROAD_TOP + 8, 5, 5);
+        ctx.fillRect(x, ROAD_BOTTOM - 13, 5, 5);
+    }
+}
+
+function drawPlatform(start, end) {
+
+    const gradient = ctx.createLinearGradient(0, 302, 0, 407);
+
+    gradient.addColorStop(0, "#94a3b8");
+    gradient.addColorStop(1, "#475569");
+
+    ctx.fillStyle = gradient;
+
+    ctx.fillRect(start, 302, end - start, 105);
+
+    ctx.strokeStyle = "#e2e8f0";
+    ctx.lineWidth = 3;
+
+    ctx.strokeRect(start, 302, end - start, 105);
+
+    ctx.strokeStyle = "#475569";
+    ctx.lineWidth = 2;
+
+    for (let x = start + 8; x < end; x += 10) {
+
+        ctx.beginPath();
+        ctx.moveTo(x, 307);
+        ctx.lineTo(x, 402);
+        ctx.stroke();
+    }
+}
+
+function drawPlatforms(roads) {
+
+    const platformWidth = 32;
+
+    roads.forEach((road, index) => {
+
+        if (index < roads.length - 1) {
+            drawPlatform(
+                road.end - platformWidth,
+                road.end
+            );
+        }
+
+        if (index > 0) {
+            drawPlatform(
+                road.start,
+                road.start + platformWidth
+            );
+        }
+    });
+}
+
+// ======================================================
+// BRIDGE GRAPHICS
+// ======================================================
+
+function drawBridges() {
+
+    bridges.forEach(bridge => {
+
+        const fullWidth = bridge.end - bridge.start;
+
+        ctx.fillStyle = "#082f49";
+
+        ctx.fillRect(
+            bridge.start,
+            ROAD_TOP + 8,
+            fullWidth,
+            ROAD_BOTTOM - ROAD_TOP - 16
+        );
+
+        // TRIGGER INDICATOR
+
+        if (!bridge.active && !bridge.crossed) {
+
+            ctx.fillStyle = "#facc15";
+
+            ctx.font = "bold 12px Arial";
+            ctx.textAlign = "center";
+
+            ctx.fillText(
+                "TRIGGER",
+                bridge.start - 32,
+                ROAD_TOP - 12
+            );
+
+            ctx.globalAlpha =
+                0.4 + Math.sin(animationTime * 5) * 0.3;
+
+            ctx.beginPath();
+
+            ctx.arc(
+                bridge.start - 32,
+                ROAD_TOP + 25,
+                8,
+                0,
+                Math.PI * 2
+            );
+
+            ctx.fill();
+
+            ctx.globalAlpha = 1;
+        }
+
+        // EXTENDING BRIDGE
+
+        if (bridge.active || bridge.crossed) {
+
+            const extendedWidth = bridge.crossed
+                ? fullWidth
+                : fullWidth * bridge.progress;
+
+            const gradient = ctx.createLinearGradient(
+                bridge.start,
+                ROAD_TOP,
+                bridge.start,
+                ROAD_BOTTOM
+            );
+
+            gradient.addColorStop(0, "#fbbf24");
+            gradient.addColorStop(0.5, "#f59e0b");
+            gradient.addColorStop(1, "#b45309");
+
+            ctx.fillStyle = gradient;
+
+            ctx.fillRect(
+                bridge.start,
+                ROAD_TOP + 8,
+                extendedWidth,
+                ROAD_BOTTOM - ROAD_TOP - 16
+            );
+
+            ctx.strokeStyle = "#fef3c7";
+            ctx.lineWidth = 2;
+
+            for (
+                let x = bridge.start;
+                x < bridge.start + extendedWidth;
+                x += 18
+            ) {
+
+                ctx.beginPath();
+
+                ctx.moveTo(x, ROAD_TOP + 12);
+                ctx.lineTo(x, ROAD_BOTTOM - 12);
+
+                ctx.stroke();
+            }
+
+            ctx.strokeStyle = "#fde68a";
+            ctx.lineWidth = 3;
+
+            ctx.strokeRect(
+                bridge.start,
+                ROAD_TOP + 8,
+                extendedWidth,
+                ROAD_BOTTOM - ROAD_TOP - 16
+            );
+
+            // BRIDGE COUNTDOWN
+
+            if (bridge.active && bridge.progress >= 1) {
+
+                ctx.fillStyle = "white";
+                ctx.font = "bold 12px Arial";
+                ctx.textAlign = "center";
+
+                const timeLeft = Math.max(
+                    0,
+                    levels[currentLevel].bridgeDuration - bridge.timer
+                );
+
+                ctx.fillText(
+                    "Bridge: " + timeLeft.toFixed(1) + "s",
+                    bridge.start + fullWidth / 2,
+                    ROAD_TOP - 12
+                );
+            }
+        }
+    });
+}
+
+// ======================================================
+// MOVING PLATFORM GRAPHICS
+// ======================================================
+
+function drawMovingPlatforms() {
+
+    movingPlatforms.forEach(platform => {
+
+        const x = platform.x - platform.width / 2;
+        const y = platform.y - platform.height / 2;
+
+        const gradient = ctx.createLinearGradient(
+            x, y, x, y + platform.height
+        );
+
+        gradient.addColorStop(0, "#c084fc");
+        gradient.addColorStop(1, "#6d28d9");
+
+        ctx.fillStyle = gradient;
+
+        ctx.fillRect(
+            x,
+            y,
+            platform.width,
+            platform.height
+        );
+
+        ctx.strokeStyle = "#ede9fe";
+        ctx.lineWidth = 2;
+
+        ctx.strokeRect(
+            x,
+            y,
+            platform.width,
+            platform.height
+        );
+
+        ctx.shadowColor = "#a855f7";
+        ctx.shadowBlur = 10;
+
+        ctx.strokeRect(
+            x,
+            y,
+            platform.width,
+            platform.height
+        );
+
+        ctx.shadowBlur = 0;
+    });
+}
+
+// ======================================================
+// RACING CAR GRAPHICS
+// ======================================================
+
+function drawWheel(x, y) {
+
+    ctx.save();
+
+    ctx.translate(x, y);
+    ctx.rotate(car.wheelRotation);
+
+    ctx.fillStyle = "#020617";
+
+    ctx.beginPath();
+    ctx.roundRect(-7, -11, 14, 22, 4);
+    ctx.fill();
+
+    ctx.strokeStyle = "#94a3b8";
+    ctx.lineWidth = 2;
+
+    ctx.beginPath();
+
+    ctx.moveTo(0, -7);
+    ctx.lineTo(0, 7);
+
+    ctx.stroke();
+
+    ctx.restore();
+}
+
+function drawCar() {
+
+    ctx.save();
+
+    ctx.translate(car.x, car.y + carBounce);
+
+    if (isFalling) {
+        ctx.rotate(fallRotation);
+    }
+
+    // SHADOW
+
+    ctx.fillStyle = "rgba(0,0,0,.35)";
+
+    ctx.beginPath();
+    ctx.ellipse(0, 18, 35, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // EXHAUST SMOKE
+
+    if (keys.ArrowUp && car.speed > 60) {
+
+        ctx.fillStyle = "rgba(203,213,225,.5)";
+
+        ctx.beginPath();
+
+        ctx.arc(
+            -34,
+            4,
+            3 + Math.random() * 3,
+            0,
+            Math.PI * 2
+        );
+
+        ctx.fill();
+    }
+
+    drawWheel(-19, -12);
+    drawWheel(17, -12);
+    drawWheel(-19, 12);
+    drawWheel(17, 12);
+
+    // BODY
+
+    const bodyGradient = ctx.createLinearGradient(
+        0, -18, 0, 18
+    );
+
+    bodyGradient.addColorStop(0, "#fca5a5");
+    bodyGradient.addColorStop(0.4, "#ef4444");
+    bodyGradient.addColorStop(1, "#991b1b");
+
+    ctx.fillStyle = bodyGradient;
+
+    ctx.beginPath();
+    ctx.roundRect(-30, -15, 60, 30, 9);
+    ctx.fill();
+
+    ctx.strokeStyle = "#fecaca";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // WINDSHIELD
+
+    ctx.fillStyle = "#0c4a6e";
+
+    ctx.beginPath();
+    ctx.roundRect(-10, -11, 24, 22, 5);
+    ctx.fill();
+
+    ctx.strokeStyle = "rgba(255,255,255,.65)";
+    ctx.lineWidth = 2;
+
+    ctx.beginPath();
+
+    ctx.moveTo(-5, -8);
+    ctx.lineTo(5, -8);
+
+    ctx.stroke();
+
+    // REAR WINDOW
+
+    ctx.fillStyle = "#7dd3fc";
+    ctx.fillRect(-24, -8, 6, 16);
+
+    // HEADLIGHTS
+
+    ctx.fillStyle = "#fef08a";
+
+    ctx.fillRect(25, -11, 5, 7);
+    ctx.fillRect(25, 4, 5, 7);
+
+    ctx.shadowColor = "#fef08a";
+    ctx.shadowBlur = 12;
+
+    ctx.fillRect(27, -10, 3, 5);
+    ctx.fillRect(27, 5, 3, 5);
+
+    ctx.shadowBlur = 0;
+
+    // RACING STRIPE
+
+    ctx.fillStyle = "#fef2f2";
+    ctx.fillRect(-2, -14, 5, 28);
+
+    ctx.restore();
+}
+
+// ======================================================
+// HUD
+// ======================================================
+
+function drawHUD() {
+
+    const gradient = ctx.createLinearGradient(0, 0, 0, 75);
+
+    gradient.addColorStop(0, "#0f172a");
+    gradient.addColorStop(1, "#1e293b");
+
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, GAME_WIDTH, 75);
+
+    ctx.fillStyle = "#7dd3fc";
+    ctx.font = "bold 18px Arial";
+    ctx.textAlign = "left";
+
+    ctx.fillText("G0069: BRIDGE RACER", 20, 27);
+
+    ctx.fillStyle = "white";
+    ctx.font = "14px Arial";
+
+    ctx.fillText("Level: " + currentLevel, 20, 53);
+    ctx.fillText("Score: " + score, 210, 27);
+
+    ctx.fillStyle = remainingTime < 20
+        ? "#f87171"
+        : "white";
+
+    ctx.fillText(
+        "Time: " + Math.ceil(remainingTime) + "s",
+        210,
+        53
+    );
+
+    ctx.fillStyle = "#4ade80";
+
+    ctx.fillText(
+        "Speed: " + Math.round(car.speed) + " km/h",
+        390,
+        27
+    );
+
+    const crossed = bridges.filter(
+        bridge => bridge.crossed
+    ).length;
+
+    ctx.fillStyle = "white";
+
+    ctx.fillText(
+        "Bridges: " + crossed + "/" + bridges.length,
+        390,
+        53
+    );
+
+    // PROGRESS BAR
+
+    ctx.fillStyle = "#334155";
+    ctx.fillRect(620, 27, 220, 15);
+
+    const progressGradient = ctx.createLinearGradient(
+        620, 0, 840, 0
+    );
+
+    progressGradient.addColorStop(0, "#22c55e");
+    progressGradient.addColorStop(1, "#86efac");
+
+    ctx.fillStyle = progressGradient;
+
+    ctx.fillRect(
+        620,
+        27,
+        220 * finishProgress / 100,
+        15
+    );
+
+    ctx.strokeStyle = "white";
+    ctx.strokeRect(620, 27, 220, 15);
+
+    ctx.fillStyle = "white";
+    ctx.font = "12px Arial";
+
+    ctx.fillText(
+        "FINISH " + Math.round(finishProgress) + "%",
+        850,
+        39
+    );
+
+    ctx.textAlign = "right";
+    ctx.fillText("P = Pause", 940, 62);
+
+    ctx.textAlign = "left";
+}
+
+// ======================================================
+// GAME MESSAGES
+// ======================================================
+
+function drawGameMessage() {
+
+    if (messageTimer <= 0) return;
+
+    ctx.globalAlpha = Math.min(1, messageTimer);
+
+    ctx.fillStyle = "rgba(15,23,42,.9)";
+
+    ctx.beginPath();
+    ctx.roundRect(270, 105, 420, 48, 12);
+    ctx.fill();
+
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = "#facc15";
+    ctx.font = "bold 19px Arial";
+    ctx.textAlign = "center";
+
+    ctx.fillText(gameMessage, 480, 135);
+
+    ctx.globalAlpha = 1;
+    ctx.textAlign = "left";
+}
+
+// ======================================================
+// COMPLETE GAME RENDERING
+// ======================================================
+
+function drawFrame() {
+
+    ctx.save();
+
+    if (screenShake > 0) {
+
+        ctx.translate(
+            (Math.random() - 0.5) * screenShake,
+            (Math.random() - 0.5) * screenShake
+        );
+    }
+
+    ctx.clearRect(
+        -20,
+        -20,
+        GAME_WIDTH + 40,
+        GAME_HEIGHT + 40
+    );
+
+    drawSky();
+    drawWater();
+    drawLandscape();
+
+    const roads = levels[currentLevel].roads;
+
+    roads.forEach(drawRoad);
+
+    drawPlatforms(roads);
+    drawBridges();
+    drawMovingPlatforms();
+    drawParticles();
+    drawCar();
+    drawHUD();
+    drawGameMessage();
+
+    if (gamePaused) {
+
+        ctx.fillStyle = "rgba(0,0,0,.45)";
+        ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+    }
+
+    if (collisionFlash > 0) {
+
+        ctx.fillStyle = "rgba(239,68,68,.15)";
+        ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+    }
+
+    ctx.restore();
+}
+
+// ======================================================
+// MAIN GAME UPDATE
+// ======================================================
+
+function updateGame(dt) {
+
+    animationTime += dt;
+
+    if (
+        !gameStarted ||
+        gamePaused ||
+        gameOver ||
+        gameWon
+    ) {
+        return;
+    }
+
+    if (isFalling) {
+
+        updateFalling(dt);
+        updateParticles(dt);
+
+        return;
+    }
+
+    remainingTime -= dt;
+
+    if (remainingTime <= 0) {
+
+        remainingTime = 0;
+
+        finishGame(false);
+
+        return;
+    }
+
+    if (messageTimer > 0) {
+        messageTimer = Math.max(0, messageTimer - dt);
+    }
+
+    if (collisionFlash > 0) {
+        collisionFlash = Math.max(0, collisionFlash - dt);
+    }
+
+    if (screenShake > 0) {
+        screenShake = Math.max(0, screenShake - 25 * dt);
+    }
+
+    // Activate bridges before player movement.
+
+    updateBridges(dt);
+
+    updateMovingPlatforms(dt);
+
+    updatePlayer(dt);
+
+    updateParticles(dt);
+
+    if (isFalling) return;
+
+    checkWinCondition();
+
+    checkLoseCondition();
+}
+
+// ======================================================
+// OPTIMIZED GAME LOOP
+// ======================================================
+
+function gameLoop(timestamp) {
+
+    if (!lastFrameTime) {
+        lastFrameTime = timestamp;
+    }
+
+    // Limit large frame-time jumps.
+
+    let dt = (timestamp - lastFrameTime) / 1000;
+
+    dt = Math.min(dt, 0.05);
+
+    lastFrameTime = timestamp;
+
+    updateGame(dt);
+
+    drawFrame();
+
+    requestAnimationFrame(gameLoop);
+}
+
+// ======================================================
+// KEYBOARD CONTROLS
+// ======================================================
+
+document.addEventListener("keydown", event => {
+
+    const key = event.key;
+
+    if (
+        allowedKeys.includes(key) ||
+        event.code === "Space"
+    ) {
+        event.preventDefault();
+    }
+
+    if (
+        key.toLowerCase() === "p" ||
+        event.code === "Space"
+    ) {
+
+        if (!event.repeat) {
+            togglePause();
+        }
+
+        return;
+    }
+
+    if (key.toLowerCase() === "r") {
+
+        if (gameStarted || gameOver || gameWon) {
+            beginLevel(currentLevel);
+        }
+
+        return;
+    }
+
+    if (allowedKeys.includes(key)) {
+        keys[key] = true;
+    }
+});
+
+document.addEventListener("keyup", event => {
+
+    if (allowedKeys.includes(event.key)) {
+        keys[event.key] = false;
+    }
+});
+
+// Prevent stuck movement when browser loses focus.
+
+window.addEventListener("blur", () => {
+
+    allowedKeys.forEach(key => {
+        keys[key] = false;
+    });
+
+    if (gameStarted && !gamePaused && !isFalling) {
+        pauseGame();
+    }
+});
+
+// ======================================================
+// BUTTON EVENTS
+// ======================================================
+
+document.getElementById("startButton")
+    .addEventListener("click", startGame);
+
+levelSelect.addEventListener("change", selectLevel);
+
+document.getElementById("pauseButton")
+    .addEventListener("click", togglePause);
+
+document.getElementById("musicButton")
+    .addEventListener("click", toggleMusic);
+
+document.getElementById("soundButton")
+    .addEventListener("click", toggleSound);
+
+document.getElementById("resumeButton")
+    .addEventListener("click", resumeGame);
+
+document.getElementById("pauseRestartButton")
+    .addEventListener("click", () => beginLevel(currentLevel));
+
+document.getElementById("pauseMenuButton")
+    .addEventListener("click", returnToMenu);
+
+// ======================================================
+// INITIALIZE GAME
+// ======================================================
+
+function initializeGame() {
+
+    updateLevelSelect();
+
+    resetPlayer();
+    resetGameStats();
+
+    initializeBridges();
+    initializeMovingPlatforms();
+
+    gameStarted = false;
+
+    gameOverlay.style.display = "flex";
+
+    drawFrame();
+
+    requestAnimationFrame(gameLoop);
+
+    console.log(
+        "G0069 Bridge Racer - Phases 1 to 10 Loaded Successfully!"
+    );
+
+    console.log("Canvas initialized:", canvas.width, canvas.height);
+
+    console.log("Available levels:", Object.keys(levels).length);
+}
+
+initializeGame();
+
+// ======================================================
+// END OF G0069 BRIDGE RACER - PHASE 10
+// ======================================================
+</script>
 
 </body>
 </html>
