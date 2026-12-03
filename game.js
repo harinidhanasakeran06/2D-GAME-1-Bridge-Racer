@@ -3,7 +3,8 @@
 
 // =============================================
 // G0069 - BRIDGE RACER
-// PHASE 1 + PHASE 2 + PHASE 3 + PHASE 4 + PHASE 5
+// PHASE 1 + 2 + 3 + 4 + 5 + 6
+// COMPLETE GAME CODE
 // =============================================
 
 // =============================================
@@ -33,6 +34,22 @@ const PLAY_AREA = {
     left: 60,
     right: 900
 };
+
+// =============================================
+// PHASE 6 - SCORE AND TIMER VARIABLES
+// =============================================
+
+let score = 0;
+
+const LEVEL_TIME = 90;
+let remainingTime = LEVEL_TIME;
+
+let gameWon = false;
+let gameOver = false;
+
+let finishProgress = 0;
+
+const BRIDGE_REWARD = 100;
 
 // =============================================
 // PLAYER CAR - PHASE 3
@@ -98,7 +115,8 @@ function initializeBridges() {
             end: roads[i + 1].start,
             active: false,
             progress: 0,
-            timer: 0
+            timer: 0,
+            crossed: false
         });
     }
 }
@@ -146,13 +164,103 @@ function checkRectangleCollision(rect1, rect2) {
 }
 
 // =============================================
-// PHASE 5 - GAME MESSAGE
+// GAME MESSAGE
 // =============================================
 
 function showGameMessage(message, duration = 1.5) {
 
     gameMessage = message;
     messageTimer = duration;
+}
+
+// =============================================
+// PHASE 6 - RESET SCORE AND TIMER
+// =============================================
+
+function resetGameStats() {
+
+    score = 0;
+
+    remainingTime = LEVEL_TIME;
+
+    gameWon = false;
+    gameOver = false;
+
+    finishProgress = 0;
+}
+
+// =============================================
+// PHASE 6 - UPDATE TIMER
+// =============================================
+
+function updateGameTimer(dt) {
+
+    if (!gameStarted || gameWon || gameOver) {
+        return;
+    }
+
+    remainingTime -= dt;
+
+    remainingTime = Math.max(0, remainingTime);
+
+    if (remainingTime <= 0) {
+
+        gameOver = true;
+
+        car.speed = 0;
+
+        showGameMessage("TIME UP! GAME OVER", 5);
+    }
+}
+
+// =============================================
+// PHASE 6 - UPDATE FINISH PROGRESS
+// =============================================
+
+function updateFinishProgress() {
+
+    const startPosition = 125;
+    const finishPosition = 875;
+
+    finishProgress =
+        ((car.x - startPosition) /
+        (finishPosition - startPosition)) * 100;
+
+    finishProgress = Math.max(
+        0,
+        Math.min(100, finishProgress)
+    );
+}
+
+// =============================================
+// PHASE 6 - CHECK FINISH LINE
+// =============================================
+
+function checkFinishLine() {
+
+    if (gameWon || gameOver || isFalling) {
+        return;
+    }
+
+    const carRect = getCarRectangle();
+
+    if (carRect.right >= 845) {
+
+        gameWon = true;
+
+        car.speed = 0;
+
+        score += 500;
+
+        finishProgress = 100;
+
+        showGameMessage(
+            "LEVEL COMPLETED! +500 POINTS",
+            5
+        );
+
+        console.log("Level completed!");
+    }
 }
 
 // =============================================
@@ -426,12 +534,12 @@ function drawPlatform(start, end) {
 }
 
 // =============================================
-// PHASE 4 + PHASE 5 - BRIDGE ACTIVATION
+// PHASE 4 + 5 + 6 - BRIDGE ACTIVATION
 // =============================================
 
 function updateBridges(dt) {
 
-    if (isFalling) return;
+    if (isFalling || gameOver || gameWon) return;
 
     bridges.forEach(bridge => {
 
@@ -444,9 +552,11 @@ function updateBridges(dt) {
 
         const carRect = getCarRectangle();
 
-        // Detect trigger-zone collision
+        // Bridge trigger detection
+
         if (
             !bridge.active &&
+            !bridge.crossed &&
             checkRectangleCollision(carRect, triggerZone)
         ) {
 
@@ -461,7 +571,8 @@ function updateBridges(dt) {
 
         if (!bridge.active) return;
 
-        // Animate bridge extension
+        // Bridge extension animation
+
         if (bridge.progress < 1) {
 
             bridge.progress = Math.min(
@@ -470,7 +581,8 @@ function updateBridges(dt) {
             );
         }
 
-        // Update bridge timer
+        // Bridge countdown
+
         if (bridge.timer > 0) {
 
             bridge.timer = Math.max(
@@ -479,23 +591,36 @@ function updateBridges(dt) {
             );
         }
 
-        // Check actual extended bridge area
-        const extendedWidth =
-            (bridge.end - bridge.start) * bridge.progress;
+        // Check whether car is on bridge
 
-        const bridgeRect = {
-            left: bridge.start,
-            right: bridge.start + extendedWidth,
-            top: ROAD_TOP,
-            bottom: ROAD_BOTTOM
-        };
+        const carOnBridge = isCarOnBridge(bridge);
 
-        const carOnBridge = checkRectangleCollision(
-            carRect,
-            bridgeRect
-        );
+        // =====================================
+        // PHASE 6 - AWARD CROSSING POINTS
+        // =====================================
 
-        // Do not close bridge while car is crossing
+        if (
+            !bridge.crossed &&
+            bridge.progress >= 1 &&
+            carRect.left > bridge.end
+        ) {
+
+            bridge.crossed = true;
+
+            score += BRIDGE_REWARD;
+
+            showGameMessage(
+                "BRIDGE CROSSED! +100 POINTS"
+            );
+
+            console.log(
+                "Bridge crossed! Score:",
+                score
+            );
+        }
+
+        // Close bridge after timer expires
+
         if (
             bridge.timer <= 0 &&
             !carOnBridge
@@ -520,6 +645,7 @@ function drawBridges() {
         const gapWidth = bridge.end - bridge.start;
 
         // Trigger zone
+
         ctx.fillStyle = "rgba(250,204,21,0.30)";
 
         ctx.fillRect(
@@ -553,6 +679,7 @@ function drawBridges() {
         );
 
         // Inactive gap
+
         if (!bridge.active) {
 
             ctx.fillStyle = "#64748b";
@@ -577,10 +704,12 @@ function drawBridges() {
         }
 
         // Bridge extension
+
         const extendedWidth =
             gapWidth * bridge.progress;
 
         // Bridge shadow
+
         ctx.fillStyle = "rgba(0,0,0,0.3)";
 
         ctx.fillRect(
@@ -591,6 +720,7 @@ function drawBridges() {
         );
 
         // Bridge body
+
         const gradient = ctx.createLinearGradient(
             0, 310, 0, 395
         );
@@ -608,6 +738,7 @@ function drawBridges() {
         );
 
         // Bridge border
+
         ctx.strokeStyle = "#f8fafc";
         ctx.lineWidth = 3;
 
@@ -619,6 +750,7 @@ function drawBridges() {
         );
 
         // Bridge metal lines
+
         ctx.strokeStyle = "#475569";
         ctx.lineWidth = 2;
 
@@ -636,7 +768,8 @@ function drawBridges() {
             ctx.stroke();
         }
 
-        // Countdown background
+        // Bridge countdown
+
         ctx.fillStyle = "rgba(15,23,42,0.9)";
 
         ctx.beginPath();
@@ -651,27 +784,15 @@ function drawBridges() {
 
         ctx.fill();
 
-        // Countdown text
         ctx.fillStyle = "#ffffff";
         ctx.font = "bold 13px Arial";
         ctx.textAlign = "center";
 
-        if (bridge.timer > 0) {
-
-            ctx.fillText(
-                `TIME: ${bridge.timer.toFixed(1)}s`,
-                bridge.start + gapWidth / 2,
-                271
-            );
-
-        } else {
-
-            ctx.fillText(
-                "CLEAR BRIDGE!",
-                bridge.start + gapWidth / 2,
-                271
-            );
-        }
+        ctx.fillText(
+            `TIME: ${bridge.timer.toFixed(1)}s`,
+            bridge.start + gapWidth / 2,
+            271
+        );
     });
 }
 
@@ -759,9 +880,7 @@ function drawWheel(x, y, rotation) {
 
     ctx.beginPath();
 
-    ctx.roundRect(
-        -7, -5, 14, 10, 3
-    );
+    ctx.roundRect(-7, -5, 14, 10, 3);
 
     ctx.fill();
 
@@ -788,7 +907,8 @@ function drawPlayerCar() {
 
     ctx.save();
 
-    // Phase 5 - Falling rotation
+    // Falling rotation
+
     if (isFalling) {
 
         ctx.translate(x, y);
@@ -802,6 +922,7 @@ function drawPlayerCar() {
     }
 
     // Car shadow
+
     ctx.fillStyle = "rgba(0,0,0,0.3)";
 
     ctx.beginPath();
@@ -819,12 +940,14 @@ function drawPlayerCar() {
     ctx.fill();
 
     // Wheels
+
     drawWheel(x - 18, y - 11, car.wheelRotation);
     drawWheel(x + 18, y - 11, car.wheelRotation);
     drawWheel(x - 18, y + 11, car.wheelRotation);
     drawWheel(x + 18, y + 11, car.wheelRotation);
 
     // Main body
+
     ctx.fillStyle = "#dc2626";
 
     ctx.beginPath();
@@ -840,6 +963,7 @@ function drawPlayerCar() {
     ctx.fill();
 
     // Front section
+
     ctx.fillStyle = "#ef4444";
 
     ctx.beginPath();
@@ -855,6 +979,7 @@ function drawPlayerCar() {
     ctx.fill();
 
     // Windshield
+
     ctx.fillStyle = "#bae6fd";
 
     ctx.beginPath();
@@ -870,18 +995,21 @@ function drawPlayerCar() {
     ctx.fill();
 
     // Headlights
+
     ctx.fillStyle = "#fef08a";
 
     ctx.fillRect(x + 25, y - 9, 4, 6);
     ctx.fillRect(x + 25, y + 3, 4, 6);
 
     // Rear lights
+
     ctx.fillStyle = "#7f1d1d";
 
     ctx.fillRect(x - 29, y - 9, 4, 6);
     ctx.fillRect(x - 29, y + 3, 4, 6);
 
-    // Phase 5 - Collision outline
+    // Collision outline
+
     if (collisionFlash > 0 && !isFalling) {
 
         ctx.strokeStyle = "#ef4444";
@@ -899,12 +1027,12 @@ function drawPlayerCar() {
 }
 
 // =============================================
-// PHASE 3 + PHASE 5 - PLAYER MOVEMENT
+// PHASE 3 + 5 - PLAYER MOVEMENT
 // =============================================
 
 function updatePlayer(deltaTime) {
 
-    if (!gameStarted) return;
+    if (!gameStarted || gameOver || gameWon) return;
 
     const dt = Math.min(deltaTime, 0.05);
 
@@ -1014,7 +1142,8 @@ function updatePlayer(deltaTime) {
         car.x = proposedX;
     }
 
-    // Vertical road boundaries
+    // Vertical boundaries
+
     if (car.y - halfHeight < ROAD_TOP) {
 
         car.y = ROAD_TOP + halfHeight;
@@ -1063,13 +1192,11 @@ function updatePlayer(deltaTime) {
             return;
         }
 
-        // Check complete bridge availability
         const bridgeIsSafe =
             bridge.active &&
             bridge.progress >= 1 &&
             (bridge.timer > 0 || isCarOnBridge(bridge));
 
-        // Car falls into an unsafe gap
         if (!bridgeIsSafe) {
 
             isFalling = true;
@@ -1079,7 +1206,10 @@ function updatePlayer(deltaTime) {
 
             car.speed = 0;
 
-            showGameMessage("WARNING! CAR FALLING!", 1.2);
+            showGameMessage(
+                "WARNING! CAR FALLING!",
+                1.2
+            );
 
             console.log("Gap collision detected!");
         }
@@ -1103,10 +1233,22 @@ function updatePlayer(deltaTime) {
             collisionFlash - dt
         );
     }
+
+    // =====================================
+    // PHASE 6 - FINISH PROGRESS
+    // =====================================
+
+    updateFinishProgress();
+
+    // =====================================
+    // PHASE 6 - FINISH DETECTION
+    // =====================================
+
+    checkFinishLine();
 }
 
 // =============================================
-// PHASE 5 - CHECK CAR ON BRIDGE
+// CHECK CAR ON BRIDGE
 // =============================================
 
 function isCarOnBridge(bridge) {
@@ -1128,39 +1270,288 @@ function isCarOnBridge(bridge) {
 }
 
 // =============================================
-// SPEEDOMETER
+// PHASE 6 - COMPLETE HUD SYSTEM
 // =============================================
 
-function drawSpeedometer() {
+// HUD PANEL
 
-    ctx.save();
+function drawHUDPanel(x, y, width, height) {
 
-    ctx.fillStyle = "rgba(15,23,42,0.82)";
+    ctx.fillStyle = "rgba(15,23,42,0.92)";
 
     ctx.beginPath();
 
     ctx.roundRect(
-        735, 18, 200, 58, 10
+        x,
+        y,
+        width,
+        height,
+        10
     );
 
     ctx.fill();
 
-    ctx.fillStyle = "white";
-    ctx.font = "bold 15px Arial";
+    ctx.strokeStyle = "rgba(255,255,255,0.2)";
+    ctx.lineWidth = 1;
+
+    ctx.stroke();
+}
+
+// =============================================
+// SCORE HUD
+// =============================================
+
+function drawScoreHUD() {
+
+    drawHUDPanel(18, 18, 145, 62);
+
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "bold 13px Arial";
     ctx.textAlign = "left";
 
-    ctx.fillText("SPEED", 750, 41);
+    ctx.fillText("SCORE", 32, 40);
 
     ctx.fillStyle = "#facc15";
-    ctx.font = "bold 24px Arial";
+    ctx.font = "bold 23px Arial";
+
+    ctx.fillText(
+        score.toString(),
+        32,
+        67
+    );
+}
+
+// =============================================
+// LEVEL HUD
+// =============================================
+
+function drawLevelHUD() {
+
+    drawHUDPanel(175, 18, 150, 62);
+
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "bold 13px Arial";
+    ctx.textAlign = "left";
+
+    ctx.fillText("CURRENT LEVEL", 189, 40);
+
+    ctx.fillStyle = "#38bdf8";
+    ctx.font = "bold 22px Arial";
+
+    ctx.fillText(
+        `LEVEL ${currentLevel}`,
+        189,
+        67
+    );
+}
+
+// =============================================
+// TIMER HUD
+// =============================================
+
+function drawTimerHUD() {
+
+    drawHUDPanel(337, 18, 165, 62);
+
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "bold 13px Arial";
+    ctx.textAlign = "left";
+
+    ctx.fillText("TIME LEFT", 351, 40);
+
+    const minutes = Math.floor(remainingTime / 60);
+
+    const seconds = Math.floor(remainingTime % 60);
+
+    const formattedTime =
+        `${String(minutes).padStart(2, "0")}:` +
+        `${String(seconds).padStart(2, "0")}`;
+
+    ctx.fillStyle = remainingTime <= 15
+        ? "#ef4444"
+        : "#4ade80";
+
+    ctx.font = "bold 23px Arial";
+
+    ctx.fillText(
+        formattedTime,
+        351,
+        67
+    );
+}
+
+// =============================================
+// SPEEDOMETER HUD
+// =============================================
+
+function drawSpeedometer() {
+
+    drawHUDPanel(735, 18, 200, 62);
+
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "bold 13px Arial";
+    ctx.textAlign = "left";
+
+    ctx.fillText("SPEED", 750, 40);
+
+    ctx.fillStyle = "#facc15";
+    ctx.font = "bold 23px Arial";
 
     ctx.fillText(
         `${Math.round(car.speed)} km/h`,
         750,
-        65
+        67
+    );
+}
+
+// =============================================
+// BRIDGE COUNTDOWN HUD
+// =============================================
+
+function drawBridgeHUD() {
+
+    drawHUDPanel(515, 18, 205, 62);
+
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "bold 13px Arial";
+    ctx.textAlign = "left";
+
+    ctx.fillText("BRIDGE STATUS", 529, 40);
+
+    const activeBridge = bridges.find(
+        bridge => bridge.active
     );
 
-    ctx.restore();
+    ctx.font = "bold 17px Arial";
+
+    if (activeBridge) {
+
+        ctx.fillStyle = "#4ade80";
+
+        ctx.fillText(
+            `${activeBridge.timer.toFixed(1)}s LEFT`,
+            529,
+            67
+        );
+
+    } else {
+
+        const nextBridge = bridges.find(
+            bridge => !bridge.crossed
+        );
+
+        if (nextBridge) {
+
+            ctx.fillStyle = "#facc15";
+
+            ctx.fillText(
+                "WAITING",
+                529,
+                67
+            );
+
+        } else {
+
+            ctx.fillStyle = "#4ade80";
+
+            ctx.fillText(
+                "ALL CROSSED",
+                529,
+                67
+            );
+        }
+    }
+}
+
+// =============================================
+// PHASE 6 - FINISH PROGRESS HUD
+// =============================================
+
+function drawProgressHUD() {
+
+    const x = 490;
+    const y = 460;
+    const width = 445;
+    const height = 60;
+
+    drawHUDPanel(x, y, width, height);
+
+    ctx.fillStyle = "white";
+    ctx.font = "bold 13px Arial";
+    ctx.textAlign = "left";
+
+    ctx.fillText(
+        "FINISH LINE PROGRESS",
+        x + 15,
+        y + 20
+    );
+
+    // Progress background
+
+    ctx.fillStyle = "#334155";
+
+    ctx.beginPath();
+
+    ctx.roundRect(
+        x + 15,
+        y + 29,
+        width - 30,
+        13,
+        7
+    );
+
+    ctx.fill();
+
+    // Progress fill
+
+    const progressWidth =
+        (width - 30) * (finishProgress / 100);
+
+    ctx.fillStyle = "#22c55e";
+
+    if (progressWidth > 0) {
+
+        ctx.beginPath();
+
+        ctx.roundRect(
+            x + 15,
+            y + 29,
+            progressWidth,
+            13,
+            7
+        );
+
+        ctx.fill();
+    }
+
+    ctx.fillStyle = "#facc15";
+    ctx.font = "bold 12px Arial";
+    ctx.textAlign = "right";
+
+    ctx.fillText(
+        `${Math.round(finishProgress)}%`,
+        x + width - 15,
+        y + 20
+    );
+}
+
+// =============================================
+// DRAW COMPLETE HUD
+// =============================================
+
+function drawHUD() {
+
+    drawScoreHUD();
+
+    drawLevelHUD();
+
+    drawTimerHUD();
+
+    drawBridgeHUD();
+
+    drawSpeedometer();
+
+    drawProgressHUD();
 }
 
 // =============================================
@@ -1171,7 +1562,7 @@ function drawControlHelp() {
 
     ctx.save();
 
-    ctx.fillStyle = "rgba(15,23,42,0.78)";
+    ctx.fillStyle = "rgba(15,23,42,0.85)";
 
     ctx.beginPath();
 
@@ -1201,7 +1592,7 @@ function drawControlHelp() {
 }
 
 // =============================================
-// PHASE 5 - GAMEPLAY FEEDBACK
+// GAMEPLAY FEEDBACK
 // =============================================
 
 function drawGameMessage() {
@@ -1210,23 +1601,25 @@ function drawGameMessage() {
 
     ctx.save();
 
-    ctx.fillStyle = "rgba(15,23,42,0.85)";
+    ctx.fillStyle = "rgba(15,23,42,0.92)";
 
     ctx.beginPath();
 
     ctx.roundRect(
-        350,
-        90,
-        260,
-        48,
+        310,
+        105,
+        340,
+        55,
         10
     );
 
     ctx.fill();
 
-    ctx.fillStyle = isFalling
+    ctx.fillStyle = isFalling || gameOver
         ? "#ef4444"
-        : "#facc15";
+        : gameWon
+            ? "#4ade80"
+            : "#facc15";
 
     ctx.font = "bold 17px Arial";
     ctx.textAlign = "center";
@@ -1234,7 +1627,7 @@ function drawGameMessage() {
     ctx.fillText(
         gameMessage,
         480,
-        120
+        138
     );
 
     ctx.restore();
@@ -1253,8 +1646,94 @@ function drawLevelInformation() {
     ctx.fillText(
         levels[currentLevel].name,
         25,
-        35
+        110
     );
+}
+
+// =============================================
+// PHASE 6 - GAME OVER / WIN SCREEN
+// =============================================
+
+function drawGameResult() {
+
+    if (!gameOver && !gameWon) return;
+
+    ctx.save();
+
+    ctx.fillStyle = "rgba(0,0,0,0.72)";
+
+    ctx.fillRect(
+        0,
+        0,
+        GAME_WIDTH,
+        GAME_HEIGHT
+    );
+
+    ctx.fillStyle = "#0f172a";
+
+    ctx.beginPath();
+
+    ctx.roundRect(
+        280,
+        155,
+        400,
+        230,
+        18
+    );
+
+    ctx.fill();
+
+    ctx.strokeStyle = gameWon
+        ? "#4ade80"
+        : "#ef4444";
+
+    ctx.lineWidth = 3;
+
+    ctx.stroke();
+
+    ctx.textAlign = "center";
+
+    ctx.fillStyle = gameWon
+        ? "#4ade80"
+        : "#ef4444";
+
+    ctx.font = "bold 34px Arial";
+
+    ctx.fillText(
+        gameWon ? "LEVEL COMPLETED!" : "GAME OVER!",
+        480,
+        215
+    );
+
+    ctx.fillStyle = "white";
+    ctx.font = "bold 21px Arial";
+
+    ctx.fillText(
+        `FINAL SCORE: ${score}`,
+        480,
+        270
+    );
+
+    ctx.font = "16px Arial";
+
+    ctx.fillText(
+        gameWon
+            ? "Congratulations! You reached the finish line."
+            : "Time is up! Try again.",
+        480,
+        315
+    );
+
+    ctx.fillStyle = "#facc15";
+    ctx.font = "bold 15px Arial";
+
+    ctx.fillText(
+        "Refresh the page to play again.",
+        480,
+        350
+    );
+
+    ctx.restore();
 }
 
 // =============================================
@@ -1273,7 +1752,9 @@ function drawEnvironment() {
     const level = levels[currentLevel];
 
     drawSky();
+
     drawWater();
+
     drawLandscape();
 
     level.roads.forEach(drawRoad);
@@ -1283,6 +1764,7 @@ function drawEnvironment() {
     drawBridges();
 
     drawStartLine();
+
     drawFinishLine();
 
     drawLevelInformation();
@@ -1310,6 +1792,8 @@ function resetPlayer() {
     gameMessage = "";
     messageTimer = 0;
 
+    finishProgress = 0;
+
     Object.keys(keys).forEach(key => {
         keys[key] = false;
     });
@@ -1324,11 +1808,17 @@ function selectLevel() {
     currentLevel = Number(levelSelect.value);
 
     resetPlayer();
+
+    resetGameStats();
+
     initializeBridges();
 
     drawEnvironment();
+
     drawPlayerCar();
-    drawSpeedometer();
+
+    drawHUD();
+
     drawControlHelp();
 
     console.log(
@@ -1350,15 +1840,24 @@ function startGame() {
     currentLevel = Number(levelSelect.value);
 
     resetPlayer();
+
+    resetGameStats();
+
     initializeBridges();
 
     gameOverlay.style.display = "none";
 
     console.log("Bridge Racer initialized!");
+
     console.log("Phase 2 environment loaded.");
+
     console.log("Phase 3 player controls enabled.");
+
     console.log("Phase 4 bridge mechanic enabled.");
+
     console.log("Phase 5 collision and physics enabled.");
+
+    console.log("Phase 6 score and timer HUD enabled.");
 }
 
 // =============================================
@@ -1393,6 +1892,7 @@ window.addEventListener("keyup", function(event) {
 });
 
 // Stop movement when window loses focus
+
 window.addEventListener("blur", function() {
 
     allowedKeys.forEach(key => {
@@ -1401,7 +1901,7 @@ window.addEventListener("blur", function() {
 });
 
 // =============================================
-// PHASE 5 - MAIN GAME LOOP
+// PHASE 6 - MAIN GAME LOOP
 // =============================================
 
 function gameLoop(timestamp) {
@@ -1414,13 +1914,20 @@ function gameLoop(timestamp) {
 
     const dt = Math.min(deltaTime, 0.05);
 
+    // Update timer
+
+    updateGameTimer(dt);
+
     // Update bridge system
+
     updateBridges(dt);
 
     // Update player physics
+
     updatePlayer(dt);
 
     // Update gameplay messages
+
     if (messageTimer > 0) {
 
         messageTimer = Math.max(
@@ -1433,16 +1940,29 @@ function gameLoop(timestamp) {
         }
     }
 
-    // Draw game
+    // Draw game environment
+
     drawEnvironment();
+
+    // Draw player
 
     drawPlayerCar();
 
-    drawSpeedometer();
+    // Draw complete Phase 6 HUD
+
+    drawHUD();
+
+    // Draw controls
 
     drawControlHelp();
 
+    // Draw messages
+
     drawGameMessage();
+
+    // Draw game result screen
+
+    drawGameResult();
 
     requestAnimationFrame(gameLoop);
 }
@@ -1469,20 +1989,27 @@ function initializeGame() {
 
     initializeBridges();
 
+    resetGameStats();
+
     drawEnvironment();
 
     drawPlayerCar();
 
-    drawSpeedometer();
+    drawHUD();
 
     drawControlHelp();
 
     console.log("G0069: Bridge Racer");
 
     console.log("Phase 2 environment ready.");
+
     console.log("Phase 3 player car ready.");
+
     console.log("Phase 4 bridge mechanic ready.");
+
     console.log("Phase 5 collision and physics ready.");
+
+    console.log("Phase 6 HUD ready.");
 
     requestAnimationFrame(gameLoop);
 }
