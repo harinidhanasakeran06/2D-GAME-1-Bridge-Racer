@@ -3,7 +3,11 @@
 
 // =============================================
 // G0069 - BRIDGE RACER
-// PHASE 2 + PHASE 3 + PHASE 4
+// PHASE 1 + PHASE 2 + PHASE 3 + PHASE 4 + PHASE 5
+// =============================================
+
+// =============================================
+// CANVAS AND HTML ELEMENTS
 // =============================================
 
 const canvas = document.getElementById("gameCanvas");
@@ -100,6 +104,58 @@ function initializeBridges() {
 }
 
 // =============================================
+// PHASE 5 - COLLISION AND PHYSICS VARIABLES
+// =============================================
+
+let isFalling = false;
+let fallTime = 0;
+let fallRotation = 0;
+
+let collisionFlash = 0;
+
+let gameMessage = "";
+let messageTimer = 0;
+
+const ROAD_TOP = 310;
+const ROAD_BOTTOM = 395;
+
+const FALL_DURATION = 1.2;
+
+// =============================================
+// PHASE 5 - RECTANGLE COLLISION DETECTION
+// =============================================
+
+function getCarRectangle(x = car.x, y = car.y) {
+
+    return {
+        left: x - car.width / 2,
+        right: x + car.width / 2,
+        top: y - car.height / 2,
+        bottom: y + car.height / 2
+    };
+}
+
+function checkRectangleCollision(rect1, rect2) {
+
+    return (
+        rect1.left < rect2.right &&
+        rect1.right > rect2.left &&
+        rect1.top < rect2.bottom &&
+        rect1.bottom > rect2.top
+    );
+}
+
+// =============================================
+// PHASE 5 - GAME MESSAGE
+// =============================================
+
+function showGameMessage(message, duration = 1.5) {
+
+    gameMessage = message;
+    messageTimer = duration;
+}
+
+// =============================================
 // BACKGROUND - PHASE 2
 // =============================================
 
@@ -128,6 +184,7 @@ function drawSky() {
     ctx.fillStyle = "#75bd65";
 
     ctx.beginPath();
+
     ctx.moveTo(0, 300);
     ctx.quadraticCurveTo(180, 180, 350, 300);
     ctx.quadraticCurveTo(530, 190, 720, 300);
@@ -145,9 +202,11 @@ function drawCloud(x, y) {
     ctx.fillStyle = "white";
 
     ctx.beginPath();
+
     ctx.arc(x, y, 22, 0, Math.PI * 2);
     ctx.arc(x + 25, y - 12, 28, 0, Math.PI * 2);
     ctx.arc(x + 52, y, 22, 0, Math.PI * 2);
+
     ctx.fill();
 }
 
@@ -176,8 +235,10 @@ function drawWater() {
         const y = 425 + (i % 3) * 20;
 
         ctx.beginPath();
+
         ctx.moveTo(x, y);
         ctx.quadraticCurveTo(x + 20, y - 10, x + 45, y);
+
         ctx.stroke();
     }
 
@@ -243,8 +304,8 @@ function drawTree(x, y) {
 
 function drawRoad(road) {
 
-    const roadY = 310;
-    const roadHeight = 85;
+    const roadY = ROAD_TOP;
+    const roadHeight = ROAD_BOTTOM - ROAD_TOP;
     const width = road.end - road.start;
 
     ctx.fillStyle = "#1f2937";
@@ -312,6 +373,7 @@ function drawPlatforms(roads) {
     roads.forEach((road, index) => {
 
         if (index < roads.length - 1) {
+
             drawPlatform(
                 road.end - platformWidth,
                 road.end
@@ -319,6 +381,7 @@ function drawPlatforms(roads) {
         }
 
         if (index > 0) {
+
             drawPlatform(
                 road.start,
                 road.start + platformWidth
@@ -354,33 +417,44 @@ function drawPlatform(start, end) {
     for (let x = start + 8; x < end; x += 10) {
 
         ctx.beginPath();
+
         ctx.moveTo(x, 307);
         ctx.lineTo(x, 402);
+
         ctx.stroke();
     }
 }
 
 // =============================================
-// PHASE 4 - BRIDGE ACTIVATION
+// PHASE 4 + PHASE 5 - BRIDGE ACTIVATION
 // =============================================
 
 function updateBridges(dt) {
 
+    if (isFalling) return;
+
     bridges.forEach(bridge => {
 
-        const triggerStart = bridge.start - 65;
-        const triggerEnd = bridge.start - 10;
+        const triggerZone = {
+            left: bridge.start - 65,
+            right: bridge.start - 10,
+            top: ROAD_TOP,
+            bottom: ROAD_BOTTOM
+        };
 
-        // Activate when the car reaches trigger zone
+        const carRect = getCarRectangle();
+
+        // Detect trigger-zone collision
         if (
             !bridge.active &&
-            car.x + car.width / 2 >= triggerStart &&
-            car.x - car.width / 2 <= triggerEnd
+            checkRectangleCollision(carRect, triggerZone)
         ) {
 
             bridge.active = true;
             bridge.progress = 0;
             bridge.timer = BRIDGE_DURATION;
+
+            showGameMessage("BRIDGE ACTIVATED!");
 
             console.log("Bridge activated!");
         }
@@ -396,7 +470,7 @@ function updateBridges(dt) {
             );
         }
 
-        // Countdown
+        // Update bridge timer
         if (bridge.timer > 0) {
 
             bridge.timer = Math.max(
@@ -405,12 +479,23 @@ function updateBridges(dt) {
             );
         }
 
-        // Detect car on bridge
-        const carOnBridge =
-            car.x + car.width / 2 > bridge.start &&
-            car.x - car.width / 2 < bridge.end;
+        // Check actual extended bridge area
+        const extendedWidth =
+            (bridge.end - bridge.start) * bridge.progress;
 
-        // Expire after car leaves safely
+        const bridgeRect = {
+            left: bridge.start,
+            right: bridge.start + extendedWidth,
+            top: ROAD_TOP,
+            bottom: ROAD_BOTTOM
+        };
+
+        const carOnBridge = checkRectangleCollision(
+            carRect,
+            bridgeRect
+        );
+
+        // Do not close bridge while car is crossing
         if (
             bridge.timer <= 0 &&
             !carOnBridge
@@ -425,7 +510,7 @@ function updateBridges(dt) {
 }
 
 // =============================================
-// PHASE 4 - DRAW BRIDGES AND TRIGGER ZONES
+// DRAW BRIDGES AND TRIGGER ZONES
 // =============================================
 
 function drawBridges() {
@@ -439,9 +524,9 @@ function drawBridges() {
 
         ctx.fillRect(
             bridge.start - 65,
-            310,
+            ROAD_TOP,
             55,
-            85
+            ROAD_BOTTOM - ROAD_TOP
         );
 
         ctx.strokeStyle = "#facc15";
@@ -450,9 +535,9 @@ function drawBridges() {
 
         ctx.strokeRect(
             bridge.start - 65,
-            310,
+            ROAD_TOP,
             55,
-            85
+            ROAD_BOTTOM - ROAD_TOP
         );
 
         ctx.setLineDash([]);
@@ -491,7 +576,7 @@ function drawBridges() {
             return;
         }
 
-        // Bridge animation
+        // Bridge extension
         const extendedWidth =
             gapWidth * bridge.progress;
 
@@ -517,9 +602,9 @@ function drawBridges() {
 
         ctx.fillRect(
             bridge.start,
-            310,
+            ROAD_TOP,
             extendedWidth,
-            85
+            ROAD_BOTTOM - ROAD_TOP
         );
 
         // Bridge border
@@ -528,9 +613,9 @@ function drawBridges() {
 
         ctx.strokeRect(
             bridge.start,
-            310,
+            ROAD_TOP,
             extendedWidth,
-            85
+            ROAD_BOTTOM - ROAD_TOP
         );
 
         // Bridge metal lines
@@ -544,8 +629,10 @@ function drawBridges() {
         ) {
 
             ctx.beginPath();
+
             ctx.moveTo(x, 312);
             ctx.lineTo(x, 393);
+
             ctx.stroke();
         }
 
@@ -643,9 +730,11 @@ function drawFinishLine() {
     ctx.fillStyle = "#ef4444";
 
     ctx.beginPath();
+
     ctx.moveTo(880, 208);
     ctx.lineTo(925, 220);
     ctx.lineTo(880, 235);
+
     ctx.closePath();
     ctx.fill();
 
@@ -656,7 +745,7 @@ function drawFinishLine() {
 }
 
 // =============================================
-// PLAYER CAR - PHASE 3
+// PLAYER CAR DRAWING
 // =============================================
 
 function drawWheel(x, y, rotation) {
@@ -698,6 +787,19 @@ function drawPlayerCar() {
     const y = car.y;
 
     ctx.save();
+
+    // Phase 5 - Falling rotation
+    if (isFalling) {
+
+        ctx.translate(x, y);
+        ctx.rotate(fallRotation);
+        ctx.translate(-x, -y);
+
+        ctx.globalAlpha = Math.max(
+            0.15,
+            1 - fallTime / FALL_DURATION
+        );
+    }
 
     // Car shadow
     ctx.fillStyle = "rgba(0,0,0,0.3)";
@@ -779,11 +881,25 @@ function drawPlayerCar() {
     ctx.fillRect(x - 29, y - 9, 4, 6);
     ctx.fillRect(x - 29, y + 3, 4, 6);
 
+    // Phase 5 - Collision outline
+    if (collisionFlash > 0 && !isFalling) {
+
+        ctx.strokeStyle = "#ef4444";
+        ctx.lineWidth = 4;
+
+        ctx.strokeRect(
+            x - 32,
+            y - 18,
+            64,
+            36
+        );
+    }
+
     ctx.restore();
 }
 
 // =============================================
-// PHASE 3 - PLAYER MOVEMENT
+// PHASE 3 + PHASE 5 - PLAYER MOVEMENT
 // =============================================
 
 function updatePlayer(deltaTime) {
@@ -792,18 +908,57 @@ function updatePlayer(deltaTime) {
 
     const dt = Math.min(deltaTime, 0.05);
 
-    // Accelerate
+    // =====================================
+    // FALLING ANIMATION
+    // =====================================
+
+    if (isFalling) {
+
+        fallTime += dt;
+
+        car.y += 180 * dt;
+
+        fallRotation += 2.5 * dt;
+
+        car.speed = 0;
+
+        if (fallTime >= FALL_DURATION) {
+
+            console.log("Car fell into the gap!");
+
+            resetPlayer();
+            initializeBridges();
+
+            showGameMessage("CAR RESET! TRY AGAIN");
+        }
+
+        return;
+    }
+
+    // =====================================
+    // ACCELERATION
+    // =====================================
+
     if (keys.ArrowUp) {
+
         car.speed += car.acceleration * dt;
     }
 
-    // Brake
+    // =====================================
+    // BRAKING
+    // =====================================
+
     if (keys.ArrowDown) {
+
         car.speed -= car.braking * dt;
     }
 
-    // Natural friction
+    // =====================================
+    // NATURAL FRICTION
+    // =====================================
+
     if (!keys.ArrowUp && !keys.ArrowDown) {
+
         car.speed -= car.friction * dt;
     }
 
@@ -812,69 +967,164 @@ function updatePlayer(deltaTime) {
         Math.min(car.speed, car.maxSpeed)
     );
 
-    // Steering
+    // =====================================
+    // STEERING
+    // =====================================
+
     let movement = 0;
 
     if (keys.ArrowLeft) {
+
         movement -= car.steeringSpeed * dt;
     }
 
     if (keys.ArrowRight) {
+
         movement += car.steeringSpeed * dt;
     }
 
     const proposedX = car.x + movement;
+
     const halfWidth = car.width / 2;
+    const halfHeight = car.height / 2;
 
-    let blocked = false;
+    // =====================================
+    // ROAD BOUNDARY COLLISION
+    // =====================================
 
-    // Bridge collision detection
-    bridges.forEach(bridge => {
+    let boundaryCollision = false;
 
-        const currentlyOnBridge =
-            car.x + halfWidth > bridge.start &&
-            car.x - halfWidth < bridge.end;
+    const minimumX = PLAY_AREA.left + halfWidth;
+    const maximumX = PLAY_AREA.right - halfWidth;
 
-        const enteringGap =
-            proposedX + halfWidth > bridge.start &&
-            proposedX - halfWidth < bridge.end;
+    if (
+        proposedX < minimumX ||
+        proposedX > maximumX
+    ) {
 
-        if (
-            enteringGap &&
-            !currentlyOnBridge &&
-            (
-                !bridge.active ||
-                bridge.progress < 1 ||
-                bridge.timer <= 0
-            )
-        ) {
+        boundaryCollision = true;
 
-            blocked = true;
+        car.x = Math.max(
+            minimumX,
+            Math.min(maximumX, proposedX)
+        );
 
-            if (movement > 0) {
-                car.x = bridge.start - halfWidth;
-            } else if (movement < 0) {
-                car.x = bridge.end + halfWidth;
-            }
-        }
-    });
+    } else {
 
-    if (!blocked) {
         car.x = proposedX;
     }
 
-    // Keep car within playable area
-    car.x = Math.max(
-        PLAY_AREA.left + halfWidth,
-        Math.min(
-            PLAY_AREA.right - halfWidth,
-            car.x
-        )
-    );
+    // Vertical road boundaries
+    if (car.y - halfHeight < ROAD_TOP) {
 
-    // Wheel animation
+        car.y = ROAD_TOP + halfHeight;
+        boundaryCollision = true;
+    }
+
+    if (car.y + halfHeight > ROAD_BOTTOM) {
+
+        car.y = ROAD_BOTTOM - halfHeight;
+        boundaryCollision = true;
+    }
+
+    // =====================================
+    // COLLISION FEEDBACK
+    // =====================================
+
+    if (boundaryCollision) {
+
+        car.speed *= 0.5;
+
+        collisionFlash = 0.35;
+
+        showGameMessage("ROAD BOUNDARY HIT!", 0.7);
+
+        console.log("Road boundary collision!");
+    }
+
+    // =====================================
+    // GAP COLLISION DETECTION
+    // =====================================
+
+    const carRect = getCarRectangle();
+
+    bridges.forEach(bridge => {
+
+        if (isFalling) return;
+
+        const gapRect = {
+            left: bridge.start,
+            right: bridge.end,
+            top: ROAD_TOP,
+            bottom: ROAD_BOTTOM
+        };
+
+        if (!checkRectangleCollision(carRect, gapRect)) {
+            return;
+        }
+
+        // Check complete bridge availability
+        const bridgeIsSafe =
+            bridge.active &&
+            bridge.progress >= 1 &&
+            (bridge.timer > 0 || isCarOnBridge(bridge));
+
+        // Car falls into an unsafe gap
+        if (!bridgeIsSafe) {
+
+            isFalling = true;
+
+            fallTime = 0;
+            fallRotation = 0;
+
+            car.speed = 0;
+
+            showGameMessage("WARNING! CAR FALLING!", 1.2);
+
+            console.log("Gap collision detected!");
+        }
+    });
+
+    // =====================================
+    // WHEEL ANIMATION
+    // =====================================
+
     car.wheelRotation +=
         (car.speed / 220) * 12 * dt;
+
+    // =====================================
+    // COLLISION FEEDBACK TIMER
+    // =====================================
+
+    if (collisionFlash > 0) {
+
+        collisionFlash = Math.max(
+            0,
+            collisionFlash - dt
+        );
+    }
+}
+
+// =============================================
+// PHASE 5 - CHECK CAR ON BRIDGE
+// =============================================
+
+function isCarOnBridge(bridge) {
+
+    const extendedWidth =
+        (bridge.end - bridge.start) * bridge.progress;
+
+    const bridgeRect = {
+        left: bridge.start,
+        right: bridge.start + extendedWidth,
+        top: ROAD_TOP,
+        bottom: ROAD_BOTTOM
+    };
+
+    return checkRectangleCollision(
+        getCarRectangle(),
+        bridgeRect
+    );
 }
 
 // =============================================
@@ -913,6 +1163,10 @@ function drawSpeedometer() {
     ctx.restore();
 }
 
+// =============================================
+// CONTROL HELP
+// =============================================
+
 function drawControlHelp() {
 
     ctx.save();
@@ -941,6 +1195,46 @@ function drawControlHelp() {
         "← Move Left     → Move Right",
         32,
         496
+    );
+
+    ctx.restore();
+}
+
+// =============================================
+// PHASE 5 - GAMEPLAY FEEDBACK
+// =============================================
+
+function drawGameMessage() {
+
+    if (!gameMessage || messageTimer <= 0) return;
+
+    ctx.save();
+
+    ctx.fillStyle = "rgba(15,23,42,0.85)";
+
+    ctx.beginPath();
+
+    ctx.roundRect(
+        350,
+        90,
+        260,
+        48,
+        10
+    );
+
+    ctx.fill();
+
+    ctx.fillStyle = isFalling
+        ? "#ef4444"
+        : "#facc15";
+
+    ctx.font = "bold 17px Arial";
+    ctx.textAlign = "center";
+
+    ctx.fillText(
+        gameMessage,
+        480,
+        120
     );
 
     ctx.restore();
@@ -986,24 +1280,35 @@ function drawEnvironment() {
 
     drawPlatforms(level.roads);
 
-    // Draw temporary bridges and trigger zones
     drawBridges();
 
     drawStartLine();
     drawFinishLine();
+
     drawLevelInformation();
 }
 
 // =============================================
-// RESET PLAYER
+// RESET PLAYER - PHASE 5
 // =============================================
 
 function resetPlayer() {
 
     car.x = 125;
     car.y = 352;
+
     car.speed = 0;
     car.wheelRotation = 0;
+
+    isFalling = false;
+
+    fallTime = 0;
+    fallRotation = 0;
+
+    collisionFlash = 0;
+
+    gameMessage = "";
+    messageTimer = 0;
 
     Object.keys(keys).forEach(key => {
         keys[key] = false;
@@ -1053,6 +1358,7 @@ function startGame() {
     console.log("Phase 2 environment loaded.");
     console.log("Phase 3 player controls enabled.");
     console.log("Phase 4 bridge mechanic enabled.");
+    console.log("Phase 5 collision and physics enabled.");
 }
 
 // =============================================
@@ -1071,6 +1377,7 @@ window.addEventListener("keydown", function(event) {
     if (allowedKeys.includes(event.key)) {
 
         event.preventDefault();
+
         keys[event.key] = true;
     }
 });
@@ -1080,6 +1387,7 @@ window.addEventListener("keyup", function(event) {
     if (allowedKeys.includes(event.key)) {
 
         event.preventDefault();
+
         keys[event.key] = false;
     }
 });
@@ -1093,7 +1401,7 @@ window.addEventListener("blur", function() {
 });
 
 // =============================================
-// PHASE 4 - MAIN GAME LOOP
+// PHASE 5 - MAIN GAME LOOP
 // =============================================
 
 function gameLoop(timestamp) {
@@ -1106,13 +1414,35 @@ function gameLoop(timestamp) {
 
     const dt = Math.min(deltaTime, 0.05);
 
+    // Update bridge system
     updateBridges(dt);
+
+    // Update player physics
     updatePlayer(dt);
 
+    // Update gameplay messages
+    if (messageTimer > 0) {
+
+        messageTimer = Math.max(
+            0,
+            messageTimer - dt
+        );
+
+        if (messageTimer === 0) {
+            gameMessage = "";
+        }
+    }
+
+    // Draw game
     drawEnvironment();
+
     drawPlayerCar();
+
     drawSpeedometer();
+
     drawControlHelp();
+
+    drawGameMessage();
 
     requestAnimationFrame(gameLoop);
 }
@@ -1140,14 +1470,19 @@ function initializeGame() {
     initializeBridges();
 
     drawEnvironment();
+
     drawPlayerCar();
+
     drawSpeedometer();
+
     drawControlHelp();
 
     console.log("G0069: Bridge Racer");
+
     console.log("Phase 2 environment ready.");
     console.log("Phase 3 player car ready.");
     console.log("Phase 4 bridge mechanic ready.");
+    console.log("Phase 5 collision and physics ready.");
 
     requestAnimationFrame(gameLoop);
 }
