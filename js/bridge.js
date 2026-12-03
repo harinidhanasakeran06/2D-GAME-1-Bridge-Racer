@@ -2,7 +2,8 @@
 // ==========================================
 // G0069 - BRIDGE RACER
 // PHASE 1-10 : BRIDGE SYSTEM
-// File: bridge.js
+// File: js/bridge.js
+// UPDATED VERSION - IMPROVED BRIDGE TIMING
 // ==========================================
 
 let bridges = [];
@@ -17,7 +18,14 @@ let activeBridge = null;
 const BRIDGE_WIDTH = 110;
 const BRIDGE_HEIGHT = 70;
 
-// Create bridges for the current level
+// Bridge configuration
+const BRIDGE_TRIGGER_LEAD = 400;
+const BRIDGE_EXTENSION_TIME = 400;
+
+// ==========================================
+// CREATE BRIDGES
+// ==========================================
+
 function createBridges() {
 
     bridges = [];
@@ -50,7 +58,9 @@ function createBridges() {
 
             duration: data.bridgeDuration,
 
-            triggerDistance: position - 100
+            // FIX: Activate the bridge much earlier
+            triggerDistance:
+                Math.max(0, position - BRIDGE_TRIGGER_LEAD)
 
         });
 
@@ -62,9 +72,13 @@ function createBridges() {
     bridgeCrossings = 0;
 
     activeBridge = null;
+
 }
 
-// Activate a bridge
+// ==========================================
+// ACTIVATE BRIDGE
+// ==========================================
+
 function activateBridge(bridge) {
 
     if (!bridge || bridge.activated) {
@@ -78,34 +92,42 @@ function activateBridge(bridge) {
 
     bridge.active = true;
     bridge.activated = true;
+
     bridge.animation = 0;
+
     bridge.timer = bridge.duration;
 
     activeBridge = bridge;
 
     bridgeActive = true;
+
     bridgeCountdown = bridge.duration / 1000;
+
     bridgeAnimation = 0;
 
+    if (typeof playSound === "function") {
+        playSound(650, 0.2);
+    }
+
     return true;
+
 }
 
-// Update bridge mechanics
+// ==========================================
+// UPDATE BRIDGE MECHANICS
+// ==========================================
+
 function updateBridges(deltaTime = 16) {
 
     if (!Array.isArray(bridges)) return;
 
-    const speed =
-        typeof player !== "undefined"
-            ? player.speed
-            : 0;
+    if (typeof player === "undefined") return;
 
     bridges.forEach(bridge => {
 
-        // Trigger activation automatically
+        // Automatically activate bridge before reaching gap
         if (
             !bridge.activated &&
-            typeof player !== "undefined" &&
             player.distance >=
             bridge.triggerDistance / 10
         ) {
@@ -114,50 +136,53 @@ function updateBridges(deltaTime = 16) {
 
         }
 
-        if (bridge.active) {
+        if (!bridge.active) return;
 
-            // Bridge extension animation
-            bridge.animation = Math.min(
-                1,
-                bridge.animation + deltaTime / 700
-            );
+        // FIX: Faster bridge extension
+        bridge.animation = Math.min(
+            1,
+            bridge.animation +
+            deltaTime / BRIDGE_EXTENSION_TIME
+        );
 
-            bridge.timer -= deltaTime;
+        // Countdown
+        bridge.timer -= deltaTime;
 
-            bridgeCountdown = Math.max(
-                0,
-                bridge.timer / 1000
-            );
+        bridgeCountdown = Math.max(
+            0,
+            bridge.timer / 1000
+        );
 
-            bridgeAnimation = bridge.animation;
+        bridgeAnimation = bridge.animation;
 
-            // Check bridge crossing
-            if (
-                !bridge.crossed &&
-                typeof player !== "undefined" &&
-                player.distance >= bridge.x / 10 + 0.2
-            ) {
+        // Check bridge crossing
+        if (
+            !bridge.crossed &&
+            player.distance >= bridge.x / 10 + 0.2
+        ) {
 
-                bridge.crossed = true;
-                bridgeCrossings++;
+            bridge.crossed = true;
 
-                player.score += 100;
+            bridgeCrossings++;
 
-            }
+            player.score += 100;
 
-            // Bridge expires
-            if (bridge.timer <= 0) {
+        }
 
-                bridge.active = false;
+        // Bridge expires after its duration
+        if (bridge.timer <= 0) {
 
-                if (activeBridge === bridge) {
+            bridge.active = false;
 
-                    activeBridge = null;
-                    bridgeActive = false;
-                    bridgeCountdown = 0;
-                    bridgeAnimation = 0;
+            if (activeBridge === bridge) {
 
-                }
+                activeBridge = null;
+
+                bridgeActive = false;
+
+                bridgeCountdown = 0;
+
+                bridgeAnimation = 0;
 
             }
 
@@ -167,32 +192,36 @@ function updateBridges(deltaTime = 16) {
 
 }
 
-// Draw bridge and gap
+// ==========================================
+// DRAW BRIDGES AND GAPS
+// ==========================================
+
 function drawBridges() {
 
     if (
         typeof ctx === "undefined" ||
-        typeof canvas === "undefined"
+        typeof canvas === "undefined" ||
+        typeof player === "undefined"
     ) {
         return;
     }
 
     const roadTop = 75;
+
     const roadBottom = canvas.height - 75;
 
     const roadHeight = roadBottom - roadTop;
 
     bridges.forEach(bridge => {
 
-        // Convert world position into screen position
+        // Convert world position to screen position
         const screenX =
             bridge.x -
-            (typeof player !== "undefined"
-                ? player.distance * 10
-                : 0);
+            player.distance * 10;
 
         const visibleX = screenX + player.x;
 
+        // Skip bridges outside canvas
         if (
             visibleX < -BRIDGE_WIDTH ||
             visibleX > canvas.width + BRIDGE_WIDTH
@@ -200,7 +229,7 @@ function drawBridges() {
             return;
         }
 
-        // Draw gap
+        // Draw gap when bridge is inactive
         if (!bridge.active) {
 
             ctx.fillStyle = "#02060b";
@@ -214,7 +243,9 @@ function drawBridges() {
 
             // Gap warning
             ctx.fillStyle = "#ff4757";
+
             ctx.font = "bold 14px Arial";
+
             ctx.textAlign = "center";
 
             ctx.fillText(
@@ -233,6 +264,7 @@ function drawBridges() {
 
             ctx.save();
 
+            // Bridge base
             ctx.fillStyle = "#8b929a";
 
             ctx.fillRect(
@@ -254,6 +286,7 @@ function drawBridges() {
 
             // Bridge support lines
             ctx.strokeStyle = "#59636e";
+
             ctx.lineWidth = 3;
 
             for (
@@ -278,11 +311,13 @@ function drawBridges() {
 
             }
 
-            // Glow effect
+            // Bridge glow effect
             ctx.shadowColor = "#00e5ff";
+
             ctx.shadowBlur = 15;
 
             ctx.strokeStyle = "#00e5ff";
+
             ctx.lineWidth = 3;
 
             ctx.strokeRect(
@@ -294,11 +329,13 @@ function drawBridges() {
 
             ctx.restore();
 
-            // Countdown display
+            // Bridge countdown
             if (activeBridge === bridge) {
 
                 ctx.fillStyle = "#ffffff";
+
                 ctx.font = "bold 16px Arial";
+
                 ctx.textAlign = "center";
 
                 ctx.fillText(
@@ -317,16 +354,26 @@ function drawBridges() {
 
 }
 
-// Reset bridge system
+// ==========================================
+// RESET BRIDGE SYSTEM
+// ==========================================
+
 function resetBridges() {
 
     bridges = [];
 
     bridgeActive = false;
+
     bridgeCountdown = 0;
+
     bridgeAnimation = 0;
+
     bridgeCrossings = 0;
 
     activeBridge = null;
 
 }
+
+// ==========================================
+// END OF BRIDGE SYSTEM
+// ==========================================
